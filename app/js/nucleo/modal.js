@@ -30,13 +30,19 @@
      igual y no hay una plantilla distinta por vista. */
   function campoHTML(c) {
     var id = esc(c.id);
-    var et = esc(c.etiqueta || "");
+    var et = esc(c.etiqueta || c.titulo || "");
     var val = c.valor == null ? "" : c.valor;
     var ayuda = c.ayuda ? '<small class="muted">' + esc(c.ayuda) + "</small>" : "";
     var tipo = c.tipo || "text";
 
     /* Un campo puede traer su propio HTML (el editor Markdown, la fecha con
        atajos, el bloque de recurrencia). El modal solo lo coloca. */
+    /* Un grupo es un panel plegable con campos adentro: el modal lo dibuja
+       como un bloque de dos columnas y conserva el orden declarado. */
+    if (tipo === "grupo") {
+      return '<details class="modal-grupo"' + (c.abierto ? " open" : "") + (c.grupo ? ' data-grupo="' + esc(c.grupo) + '"' : "") + '><summary>' + et + '</summary><div class="modal-grupo__cuerpo">' +
+        (c.campos || []).map(campoConAncho).join("") + "</div></details>";
+    }
     if (tipo === "html") return c.html || "";
     if (tipo === "check") {
       return '<label class="check"><input type="checkbox" id="' + id + '"' + (val ? " checked" : "") + "> <span>" + et + "</span></label>";
@@ -64,6 +70,13 @@
     if (c.deshabilitado) extra += " disabled";
     return '<label class="campo" for="' + id + '"><span>' + et + '</span><input class="entrada" id="' + id + '" type="' +
       esc(tipo) + '"' + extra + ' autocomplete="off">' + ayuda + "</label>";
+  }
+
+  function campoConAncho(c) {
+    var html = campoHTML(c);
+    if (c.tipo === "grupo") return '<div class="campo-celda campo-celda--todo">' + html + "</div>";
+    if (!c.ancho) return html;
+    return '<div class="campo-celda' + (c.ancho === "todo" ? " campo-celda--todo" : " campo-celda--mitad") + '">' + html + "</div>";
   }
 
   function construir() {
@@ -108,11 +121,7 @@
     tituloEl.textContent = conf.titulo || "";
     subEl.textContent = conf.sub || "";
     subEl.hidden = !conf.sub;
-    campos.innerHTML = conf.campos ? conf.campos.map(function (c) {
-      var html = campoHTML(c);
-      if (!c.ancho) return html;
-      return '<div class="campo-celda' + (c.ancho === "todo" ? " campo-celda--todo" : " campo-celda--mitad") + '">' + html + "</div>";
-    }).join("") : (conf.html || "");
+    campos.innerHTML = conf.campos ? conf.campos.map(campoConAncho).join("") : (conf.html || "");
     campos.classList.toggle("modal-campos--dos", !!conf.columnas);
     caja.classList.toggle("modal-editor-caja--ancho", conf.ancho === "ancho");
     btnGuardar.textContent = conf.guardar || TEXTOS.guardar;
@@ -156,7 +165,9 @@
     if (!abierto()) return;
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); cerrar("cancelar"); return; }
     if (e.key !== "Tab") return;
-    var piezas = caja.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+    var piezas = Array.prototype.filter.call(caja.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'), function (el) {
+      return el.getClientRects().length > 0;
+    });
     if (!piezas.length) return;
     var primero = piezas[0], ultimo = piezas[piezas.length - 1];
     if (e.shiftKey && document.activeElement === primero) { e.preventDefault(); ultimo.focus(); }

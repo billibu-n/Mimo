@@ -5,14 +5,17 @@
 Mide lo que el encargo pide:
   1. la ventana de tarea abre con la fecha vacía y un editor Markdown con la
      misma barra de Notas, y la fecha se puede dejar vacía o poner con atajos;
-  2. una tarea sin fecha se guarda y aparece en la tira «Sin fecha» del tablero;
-  3. la descripción se guarda en Markdown, se previsualiza con títulos, negrita y
+     el atajo elegido queda marcado con tilde y `aria-pressed`;
+  2. los campos secundarios viven en cuatro paneles plegables (Horario,
+     Organización, Repetición y Nota); la ventana nueva nace con ellos cerrados;
+  3. una tarea sin fecha se guarda y aparece en la tira «Sin fecha» del tablero;
+  4. la descripción se guarda en Markdown, se previsualiza con títulos, negrita y
      KaTeX, se reabre con el mismo texto y el panel la pinta saneada;
-  4. «Diaria + L–V» se configura en dos clics y produce ocurrencias solo de lunes
+  5. «Diaria + L–V» se configura en dos clics y produce ocurrencias solo de lunes
      a viernes; el caso «correr 30 minutos» se guarda con esa regla;
-  5. completar una ocurrencia no cierra la serie (`hecha` sigue falso) y la serie
+  6. completar una ocurrencia no cierra la serie (`hecha` sigue falso) y la serie
      se edita conservando las ocurrencias cumplidas;
-  6. todo sobrevive a reabrir y a 411 sin desborde.
+  7. todo sobrevive a reabrir y a 411 sin desborde.
 """
 from __future__ import annotations
 
@@ -36,9 +39,23 @@ def tarea(page, titulo):
     return [t for t in datos(page).get("tareas", []) if t.get("titulo") == titulo][0]
 
 
-def nueva(page):
+def abrir_grupo(page, grupo: str) -> None:
+    det = page.locator(f'[data-grupo="{grupo}"]')
+    if det.count() and not det.evaluate("e => e.open"):
+        det.locator("summary").click()
+        page.wait_for_timeout(60)
+
+
+def abrir_grupos(page) -> None:
+    for grupo in ("horario", "organizacion", "repeticion", "nota"):
+        abrir_grupo(page, grupo)
+
+
+def nueva(page, abrir: bool = True) -> None:
     page.locator("#btn-nueva-tarea").click()
     page.wait_for_timeout(160)
+    if abrir:
+        abrir_grupos(page)
 
 
 def ocurrencias(page, titulo, desde, hasta):
@@ -71,11 +88,23 @@ def main() -> int:
             page.wait_for_timeout(200)
 
             # 1) La ventana nace sin fecha, con editor y recurrencia.
-            nueva(page)
+            nueva(page, abrir=False)
             exigir(page.locator("#modal-editor").get_attribute("data-editor") == "tarea",
                    "modal: abre el editor de tarea", fallas)
             exigir(page.locator("#tarea-fecha").input_value() == "",
                    f"fecha: nace vacía — {page.locator('#tarea-fecha').input_value()!r}", fallas)
+            exigir(page.locator(".modal-grupo").count() == 4,
+                   f"paneles: cuatro grupos — {page.locator('.modal-grupo').count()}", fallas)
+            titulos_paneles = [x.strip() for x in page.locator(".modal-grupo > summary").all_inner_texts()]
+            exigir(titulos_paneles == ["Horario", "Organización", "Repetición", "Nota"],
+                   f"paneles: títulos por tema — {titulos_paneles}", fallas)
+            exigir(page.evaluate("[...document.querySelectorAll('.modal-grupo')].every(d => !d.open)"),
+                   "paneles: la ventana nueva nace plegada", fallas)
+            exigir(not page.locator("#tarea-nota").is_visible(),
+                   "paneles: la nota no se muestra hasta abrir su panel", fallas)
+            exigir(page.locator('[data-fecha-rapida="sin"]').get_attribute("aria-pressed") == "true",
+                   "fecha: Sin fecha nace marcada", fallas)
+            abrir_grupos(page)
             exigir(page.locator("#tarea-nota").count() == 1 and page.locator("#tarea-nota").is_visible(),
                    "descripción: el modal trae un editor, no un campo plano", fallas)
             exigir(page.locator(".editor-md [data-formato]").count() >= 10,
@@ -89,9 +118,19 @@ def main() -> int:
             page.locator('[data-fecha-rapida="hoy"]').click()
             exigir(page.locator("#tarea-fecha").input_value() == hoy_iso,
                    "fecha: el atajo Hoy escribe la fecha", fallas)
+            boton_hoy = page.locator('[data-fecha-rapida="hoy"]')
+            boton_sin = page.locator('[data-fecha-rapida="sin"]')
+            exigir(boton_hoy.get_attribute("aria-pressed") == "true" and "on" in boton_hoy.get_attribute("class") and
+                   boton_sin.get_attribute("aria-pressed") == "false",
+                   "fecha: Hoy queda marcada y Sin fecha se apaga", fallas)
+            tilde = page.evaluate("getComputedStyle(document.querySelector('[data-fecha-rapida=\"hoy\"]'), '::before').content")
+            exigir("✓" in tilde, f"fecha: la marca muestra la tilde — {tilde!r}", fallas)
             page.locator('[data-fecha-rapida="sin"]').click()
             exigir(page.locator("#tarea-fecha").input_value() == "",
                    "fecha: el atajo Sin fecha la deja vacía", fallas)
+            exigir(boton_sin.get_attribute("aria-pressed") == "true" and
+                   boton_hoy.get_attribute("aria-pressed") == "false",
+                   "fecha: Sin fecha queda marcada y Hoy se apaga", fallas)
             page.keyboard.press("Escape")
             page.wait_for_timeout(120)
 

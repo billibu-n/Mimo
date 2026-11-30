@@ -480,6 +480,7 @@ Regla: el gate **no** se pone rojo por una unidad que aún no se hace. E-00 crea
 | 2026-11-24 | T-04 | T-04 | `gate-iconos.py` (43.º gate): packs nativo/KDE, cambio de pack, importación de carpeta, persistencia, fallback, uso en ramo y meta, y color RGB/paleta. `docs/ICONOS.md`, `docs/ESQUEMA.md`, `CREDITOS.md`. |
 | 2026-11-24 | T-05 | T-05 | Icono de la barra en Wayland: el `app_id` real es `mimo` y el paquete solo instalaba `Mimo.desktop`; se agrega `mimo.desktop` oculto (`NoDisplay=true`, `Icon=mimo`) al RPM, DEB y Arch. `gate-arquitectura` lo mide. |
 | 2026-11-30 | — | — | Rama `t/beta-10` creada desde `t/beta-9` (beta.9 publicada + fase 1 estética). Versión a `1.2.0-beta.10` en app, esquema, tutorial, Tauri, metainfo y los cinco gates que la fijan; el sondeo de Tauri abre Ajustes con el engranaje, no con la pestaña. Sigue E-12. |
+| 2026-11-30 | — | — | Tareas: «Sin fecha» y «Más adelante» en dos bloques; el segundo reúne lo posterior al domingo en orden cronológico. La ventana de tarea marca Hoy/Mañana/Sin fecha con tilde y `aria-pressed`, y agrupa horario, organización, repetición y nota en cuatro paneles plegables. `gate-tareas-tablero` y `gate-tareas-modal`. |
 | 2026-11-24 | — | 4a1ee90 | Publicación **v1.2.0-beta.9 solo Fedora x86_64**: RPM `Mimo-1.2.0-beta.9-1.x86_64.rpm`, firma del actualizador, `beta.json`, `LEEME`, `LICENSE`, `tutorial.json` y `SHA256SUMS`. Suite 43/43. Sin DEB, Arch ni Windows; esas plataformas siguen en beta.8. RPM sin firma GPG local. |
 
 ## 10. Cola por gravedad (resumen)

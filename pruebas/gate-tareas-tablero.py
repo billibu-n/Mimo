@@ -12,7 +12,9 @@ Mide lo que el encargo pide:
   7. «Al día» muestra vencidas, de hoy y sin fecha, una vez, sin futuras ni hechas;
   8. «Hoy y atrasadas» junta las vencidas con las de hoy y cada ocurrencia lleva
      situación y clave propias; una vieja cerrada hoy cae en Hechas;
-  9. el estado sobrevive a reabrir y a 411 no desborda.
+  9. el estado sobrevive a reabrir y a 411 no desborda;
+  10. «Sin fecha» y «Más adelante» son dos bloques: el segundo junta lo que cae
+      después del domingo, en orden cronológico y sin duplicar la semana.
 """
 from __future__ import annotations
 
@@ -48,6 +50,13 @@ def crear_ramo(page, codigo: str, nombre: str) -> None:
     page.wait_for_timeout(150)
 
 
+def abrir_grupo(page, grupo: str) -> None:
+    det = page.locator(f'[data-grupo="{grupo}"]')
+    if det.count() and not det.evaluate("e => e.open"):
+        det.locator("summary").click()
+        page.wait_for_timeout(60)
+
+
 def crear_tarea(page, titulo: str, fecha: str | None, prioridad: str, contexto: str = "") -> None:
     page.locator('#tabs [data-ir="tareas"]').click()
     page.wait_for_timeout(100)
@@ -58,6 +67,7 @@ def crear_tarea(page, titulo: str, fecha: str | None, prioridad: str, contexto: 
         page.locator("#tarea-fecha").fill(fecha)
     page.locator("#tarea-prioridad").select_option(prioridad)
     if contexto:
+        abrir_grupo(page, "organizacion")
         page.locator("#tarea-contexto").fill(contexto)
     page.locator("#modal-guardar").click()
     page.wait_for_timeout(180)
@@ -248,6 +258,8 @@ def main() -> int:
             vieja = (hoy - timedelta(days=10)).isoformat()
             manana = (hoy + timedelta(days=1)).isoformat()
             domingo = hoy + timedelta(days=(6 - hoy.weekday()))
+            domingo7 = (domingo + timedelta(days=7)).isoformat()
+            domingo14 = (domingo + timedelta(days=14)).isoformat()
             page.evaluate("""(datos) => {
               const k = 'mimo.shell.v1';
               const s = JSON.parse(localStorage.getItem(k) || '{}');
@@ -261,11 +273,14 @@ def main() -> int:
                 Object.assign({}, base, {id: 'tt', titulo: 'Hoy', estado: 'pendiente', hecha: false, fecha: datos.hoy_iso, orden: 2}),
                 Object.assign({}, base, {id: 'tf', titulo: 'Futura', estado: 'pendiente', hecha: false, fecha: datos.manana, orden: 3}),
                 Object.assign({}, base, {id: 'ts', titulo: 'Sin fecha', estado: 'pendiente', hecha: false, fecha: '', orden: 4}),
-                Object.assign({}, base, {id: 'td', titulo: 'Cerrada sin fecha', estado: 'hecha', hecha: true, fecha: '', hechaEn: datos.hoy_iso, orden: 5})
+                Object.assign({}, base, {id: 'td', titulo: 'Cerrada sin fecha', estado: 'hecha', hecha: true, fecha: '', hechaEn: datos.hoy_iso, orden: 5}),
+                Object.assign({}, base, {id: 'tm', titulo: 'Próxima semana', estado: 'pendiente', hecha: false, fecha: datos.domingo7, orden: 7}),
+                Object.assign({}, base, {id: 'tn', titulo: 'Más lejos', estado: 'pendiente', hecha: false, fecha: datos.domingo14, orden: 6})
               ];
               s.vistaTareas = 'tablero';
               localStorage.setItem(k, JSON.stringify(s));
-            }""", {"ayer": ayer, "vieja": vieja, "hoy_iso": hoy.isoformat(), "manana": manana})
+            }""", {"ayer": ayer, "vieja": vieja, "hoy_iso": hoy.isoformat(), "manana": manana,
+                   "domingo7": domingo7, "domingo14": domingo14})
             page.goto(APP.as_uri(), wait_until="load")
             page.wait_for_timeout(300)
             page.locator('#tabs [data-ir="tareas"]').click()
@@ -300,6 +315,20 @@ def main() -> int:
             exigir(sinfecha.get_attribute("data-situacion") == "sin_fecha" and
                    "Sin fecha" in sinfecha.inner_text(),
                    f"estados: la tira sin fecha declara su estado — {sinfecha.inner_text()}", fallas)
+
+            bloques = page.locator(".tablero-bajo .tablero-bloque")
+            exigir(bloques.count() == 2,
+                   f"futuro: dos bloques bajo el tablero — {bloques.count()}", fallas)
+            titulos_bajo = [b.inner_text().split("\n")[0] for b in bloques.all()]
+            exigir(titulos_bajo == ["Sin fecha", "Más adelante"],
+                   f"futuro: sin fecha y más adelante — {titulos_bajo}", fallas)
+            futuras = page.locator(".tablero-futuro .tarjeta-tarea b").all_inner_texts()
+            exigir(futuras == ["Próxima semana", "Más lejos"],
+                   f"futuro: orden cronológico — {futuras}", fallas)
+            exigir(page.locator('.tablero-futuro [data-tarea="tf"]').count() == 0,
+                   "futuro: la tarea de esta semana no se duplica en el bloque", fallas)
+            exigir(page.locator('.tablero-col [data-tarea="tm"], .tablero-col [data-tarea="tn"]').count() == 0,
+                   "futuro: las de más adelante no se cuelan en las tres columnas", fallas)
 
             filtros = page.locator(".tareas-filtro").all_inner_texts()
             exigir("Hoy y atrasadas\n2" in filtros,

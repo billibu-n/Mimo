@@ -2087,6 +2087,21 @@
     });
     return sinDuplicados(out).sort(ordenarItems);
   }
+  /* Lo que queda más allá de la semana visible: una tarea suelta con fecha
+     posterior al domingo, o la próxima ocurrencia pendiente de una serie.
+     Se ordena por fecha y luego por el orden manual de la tarea. */
+  function itemsFuturos(tareas, despuesDe) {
+    var out = [];
+    (tareas || estado.tareas || []).forEach(function (t) {
+      if (esRecurrente(t)) {
+        var f = primeraPendienteDe(t);
+        if (f && f > despuesDe) out.push(itemDe(t, f));
+      } else if (!t.hecha && t.fecha && t.fecha > despuesDe) {
+        out.push(itemDe(t, t.fecha));
+      }
+    });
+    return sinDuplicados(out).sort(ordenarItems);
+  }
   function hijosDe(id) { return estado.tareas.filter(function (t) { return t.padre_id === id; }); }
   function raicesTareas() {
     return estado.tareas.filter(function (t) { return !t.padre_id || !tareaPorId(t.padre_id); });
@@ -2270,13 +2285,21 @@
       var col = function (titulo, items, clave) {
         return '<div class="tablero-col"><h3>' + esc(titulo) + " <span>" + items.length + "</span></h3>" + (items.map(tarjetaTablero).join("") || '<p class="muted">' + esc(t(clave)) + '</p>') + "</div>";
       };
-      /* Las tareas abiertas sin fecha no caben en ninguna columna: tienen su tira.
-         Las cerradas van a Hechas por su fecha de cierre. */
+      /* Las abiertas sin fecha y las que caen más allá del domingo no caben
+         en las tres columnas: van en dos bloques bajo el tablero. La segunda
+         se ordena por fecha para que se lea como una agenda. */
       var sinFecha = tareas.filter(function (t) { return !esRecurrente(t) && !t.fecha; })
         .map(function (t) { return itemDe(t, ""); })
         .filter(function (i) { return !i.hecha && _pasaFiltroTareas(i, filtroTareas); });
+      var futuras = itemsFuturos(tareas, domingoSemanaIso)
+        .filter(function (i) { return _pasaFiltroTareas(i, filtroTareas); });
+      var bloque = function (titulo, items, clave, clase) {
+        return '<div class="tablero-bloque ' + clase + '"><h3>' + esc(titulo) + " <span>" + items.length + '</span></h3><div class="tablero-bloque__lista">' +
+          (items.map(tarjetaTablero).join("") || '<p class="muted">' + esc(t(clave)) + '</p>') + "</div></div>";
+      };
       lista.innerHTML = '<div class="tablero">' + col(t("tar.col.hoy"), colHoy, "tar.vacio.hoy") + col(t("tar.col.semana"), colSemana, "tar.vacio.semana") + col(t("tar.col.hechas"), colHechas, "tar.vacio.hechas") + "</div>" +
-        (sinFecha.length ? '<div class="tablero-sin-fecha"><h3>' + esc(L("Sin fecha", "No date", "无日期")) + " <span>" + sinFecha.length + '</span></h3><div class="tablero-sin-fecha__lista">' + sinFecha.map(tarjetaTablero).join("") + "</div></div>" : "");
+        '<div class="tablero-bajo">' + bloque(t("tar.col.sin_fecha"), sinFecha, "tar.vacio.sin_fecha", "tablero-sin-fecha") +
+        bloque(t("tar.col.futuro"), futuras, "tar.vacio.futuro", "tablero-futuro") + "</div>";
     } else {
       /* «Al día»: lo accionable de hoy, una sola vez. Entran las tareas
          vencidas, las de hoy y las que no tienen fecha; quedan fuera las
@@ -2374,12 +2397,23 @@
     return rec.frecuencia === "mensual" ? L("mensual", "monthly", "每月") : L("anual", "yearly", "每年");
   }
 
+  function fechaRapidaON(valor, clave) {
+    var v = valor || "";
+    if (clave === "sin") return !v;
+    if (clave === "hoy") return v === hoyISO();
+    if (clave === "manana") return v === sumarDiasISO(hoyISO(), 1);
+    return false;
+  }
   function campoFechaHTML(valor) {
+    function boton(clave, texto) {
+      var on = fechaRapidaON(valor, clave);
+      return '<button class="btn btn--chico' + (on ? " on" : "") + '" type="button" data-fecha-rapida="' + clave + '" aria-pressed="' + on + '">' + esc(texto) + "</button>";
+    }
     return '<div class="campo"><span>' + esc(L("Fecha", "Date", "日期")) + "</span>" +
       '<div class="fila fecha-fila"><input class="entrada" id="tarea-fecha" type="date" value="' + esc(valor || "") + '" aria-label="' + esc(L("Fecha (opcional)", "Date (optional)", "日期（可选）")) + '">' +
-      '<button class="btn btn--chico" type="button" data-fecha-rapida="hoy">' + esc(L("Hoy", "Today", "今天")) + "</button>" +
-      '<button class="btn btn--chico" type="button" data-fecha-rapida="manana">' + esc(L("Mañana", "Tomorrow", "明天")) + "</button>" +
-      '<button class="btn btn--chico" type="button" data-fecha-rapida="sin">' + esc(L("Sin fecha", "No date", "无日期")) + "</button></div>" +
+      boton("hoy", L("Hoy", "Today", "今天")) +
+      boton("manana", L("Mañana", "Tomorrow", "明天")) +
+      boton("sin", L("Sin fecha", "No date", "无日期")) + "</div>" +
       '<small class="muted">' + esc(L("Opcional: sin fecha queda en «Sin fecha»; si se repite, empieza hoy.", "Optional: with no date it stays under “No date”; if it repeats, it starts today.", "可选：没有日期时留在“无日期”；若重复，从今天开始。")) + "</small></div>";
   }
 
@@ -2404,7 +2438,7 @@
       var on = dias.indexOf(n) !== -1;
       return '<button class="rec-dia' + (on ? " on" : "") + '" type="button" data-dia="' + n + '" aria-pressed="' + (on ? "true" : "false") + '" title="' + esc(nombres[n]) + '">' + esc(nombres[n]) + "</button>";
     }).join("");
-    return '<div class="campo rec" id="tarea-rec"><span>' + esc(L("Repetición", "Repeat", "重复")) + "</span>" +
+    return '<div class="campo rec" id="tarea-rec" role="group" aria-label="' + esc(L("Repetición", "Repeat", "重复")) + '">' +
       '<div class="rec-frec" role="group" aria-label="' + esc(L("Frecuencia de la tarea", "Task frequency", "任务频率")) + '">' + botones + "</div>" +
       '<div class="rec-cuerpo" id="tarea-rec-cuerpo"' + (frec ? "" : " hidden") + ">" +
       '<div class="rec-linea"><label class="rec-cada">' + esc(L("Cada", "Every", "每")) +
@@ -2531,15 +2565,26 @@
     if ($("#tarea-rec-intervalo")) $("#tarea-rec-intervalo").addEventListener("input", actualizar);
     if ($("#tarea-rec-hasta")) $("#tarea-rec-hasta").addEventListener("change", actualizar);
     if ($("#tarea-rec-veces")) $("#tarea-rec-veces").addEventListener("input", actualizar);
+    function marcarFechaRapida() {
+      var f = $("#tarea-fecha");
+      var v = f ? f.value : "";
+      form.querySelectorAll("[data-fecha-rapida]").forEach(function (b) {
+        var on = fechaRapidaON(v, b.getAttribute("data-fecha-rapida"));
+        b.classList.toggle("on", on);
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+    }
     form.querySelectorAll("[data-fecha-rapida]").forEach(function (b) {
       b.addEventListener("click", function () {
         var f = $("#tarea-fecha"); if (!f) return;
         var v = b.getAttribute("data-fecha-rapida");
         f.value = v === "hoy" ? hoyISO() : v === "manana" ? sumarDiasISO(hoyISO(), 1) : "";
+        marcarFechaRapida();
         actualizar();
       });
     });
-    if ($("#tarea-fecha")) $("#tarea-fecha").addEventListener("change", actualizar);
+    if ($("#tarea-fecha")) $("#tarea-fecha").addEventListener("change", function () { marcarFechaRapida(); actualizar(); });
+    marcarFechaRapida();
     actualizar();
   }
 
@@ -2554,20 +2599,30 @@
       columnas: true,
       titulo: t ? L("Editar tarea", "Edit task", "编辑任务") : L("Nueva tarea", "New task", "新建任务"),
       sub: t ? L("Cambia lo que haga falta; se guarda al confirmar.", "Change what you need; it is saved when you confirm.", "按需修改，确认后保存。")
-              : L("Fecha opcional, descripción en Markdown y repetición si hace falta.", "Optional date, Markdown description and a repeat rule if needed.", "日期可选、描述用 Markdown，需要时设置重复。"),
+              : L("Fecha a la vista; hora, organización, repetición y nota en paneles que abres si hacen falta.", "Date up front; time, organization, repeat and note in panels you open if needed.", "日期在前面；时间、组织、重复和备注放在需要时展开的面板里。"),
       campos: [
         { id: "tarea-titulo", ancho: "todo", etiqueta: L("Qué hay que hacer", "What needs doing", "要做什么"), valor: t ? t.titulo : "", ph: L("¿Qué hay que hacer?", "What needs doing?", "要做什么？") },
         { id: "tarea-tipo", ancho: "mitad", etiqueta: L("Tipo", "Type", "类型"), tipo: "select", valor: t ? t.tipo : "tarea",
           opciones: [{ v: "tarea", t: L("Tarea", "Task", "任务") }, { v: "proyecto", t: L("Proyecto", "Project", "项目") }] },
-        { id: "tarea-padre", ancho: "mitad", etiqueta: L("Dentro de", "Inside", "所属"), tipo: "select", valor: t ? (t.padre_id || "") : (padreId || ""), opciones: opcionesPadre(t) },
-        { tipo: "html", ancho: "mitad", html: campoFechaHTML(t ? t.fecha : "") },
         { id: "tarea-prioridad", ancho: "mitad", etiqueta: L("Prioridad", "Priority", "优先级"), tipo: "select", valor: t ? t.prioridad : "media",
           opciones: [{ v: "alta", t: L("Alta", "High", "高") }, { v: "media", t: L("Media", "Medium", "中") }, { v: "baja", t: L("Baja", "Low", "低") }] },
-        { id: "tarea-hora", ancho: "mitad", etiqueta: L("Hora (opcional)", "Time (optional)", "时间（可选）"), tipo: "time", valor: t ? (t.hora || "") : "" },
-        { id: "tarea-calendario", ancho: "mitad", etiqueta: L("Mostrar en el calendario", "Show on the calendar", "在日历中显示"), tipo: "check", valor: !!(t && t.enCalendario) },
-        { id: "tarea-contexto", ancho: "todo", etiqueta: L("Contexto (opcional)", "Context (optional)", "情境（可选）"), valor: t ? t.contexto : "", ph: L("Contexto (opcional)", "Context (optional)", "情境（可选）") },
-        { tipo: "html", ancho: "todo", html: recurrenciaHTML(rec) },
-        { tipo: "html", ancho: "todo", html: window.MimoEditorMD ? MimoEditorMD.campoHTML({ id: "tarea-nota", L: L, filas: 4 }) : "" }
+        { tipo: "html", ancho: "todo", html: campoFechaHTML(t ? t.fecha : "") },
+        { tipo: "grupo", grupo: "horario", titulo: L("Horario", "Schedule", "时间安排"),
+          abierto: !!(t && (t.hora || t.enCalendario)),
+          campos: [
+            { id: "tarea-hora", ancho: "mitad", etiqueta: L("Hora (opcional)", "Time (optional)", "时间（可选）"), tipo: "time", valor: t ? (t.hora || "") : "" },
+            { id: "tarea-calendario", ancho: "mitad", etiqueta: L("Mostrar en el calendario", "Show on the calendar", "在日历中显示"), tipo: "check", valor: !!(t && t.enCalendario) }
+          ] },
+        { tipo: "grupo", grupo: "organizacion", titulo: L("Organización", "Organization", "组织"),
+          abierto: !!(t && (t.padre_id || t.contexto)) || !!padreId,
+          campos: [
+            { id: "tarea-padre", ancho: "mitad", etiqueta: L("Dentro de", "Inside", "所属"), tipo: "select", valor: t ? (t.padre_id || "") : (padreId || ""), opciones: opcionesPadre(t) },
+            { id: "tarea-contexto", ancho: "mitad", etiqueta: L("Contexto (opcional)", "Context (optional)", "情境（可选）"), valor: t ? t.contexto : "", ph: L("Contexto (opcional)", "Context (optional)", "情境（可选）") }
+          ] },
+        { tipo: "grupo", grupo: "repeticion", titulo: L("Repetición", "Repeat", "重复"), abierto: !!rec,
+          campos: [{ tipo: "html", ancho: "todo", html: recurrenciaHTML(rec) }] },
+        { tipo: "grupo", grupo: "nota", titulo: L("Nota", "Note", "备注"), abierto: !!(t && t.nota),
+          campos: [{ tipo: "html", ancho: "todo", html: window.MimoEditorMD ? MimoEditorMD.campoHTML({ id: "tarea-nota", L: L, filas: 4 }) : "" }] }
       ],
       guardar: t ? L("Guardar", "Save", "保存") : L("Crear tarea", "Create task", "创建任务"),
       despues: function (form) { montarFormularioTarea(form, t, rec); },

@@ -78,6 +78,8 @@
 
 .fecha-fila{flex-wrap:wrap}
 .fecha-fila .entrada{flex:1 1 140px;min-width:120px}
+.fecha-fila .btn.on{background:var(--ac);border-color:var(--ac);color:var(--ac-txt);font-weight:600}
+.fecha-fila .btn.on::before{content:"✓";margin-right:var(--sp-1);font-weight:700}
 
 .rec-frec{display:flex;flex-wrap:wrap;gap:2px;padding:2px;border:1px solid var(--line2);border-radius:var(--r-sm);background:var(--sup)}
 .rec-frec .btn{border:0;background:transparent;color:var(--muted);min-height:var(--sp-6);padding:0 var(--sp-2);border-radius:calc(var(--r-sm) - 2px)}
@@ -104,11 +106,14 @@
 .tarea-serie{color:var(--muted);font-size:var(--fs-xs);font-weight:400;white-space:nowrap}
 .tarjeta-tarea b .tarea-serie{font-weight:400}
 
-/* Las tareas sin fecha no desaparecen: tienen su tira bajo el tablero. */
-.tablero-sin-fecha{margin-top:var(--sp-3);padding:var(--sp-2);border:1px dashed var(--line);border-radius:var(--r-md);background:var(--sup2)}
-.tablero-sin-fecha h3{margin:0 0 var(--sp-2);font-size:var(--fs-sm);display:flex;justify-content:space-between;color:var(--muted)}
-.tablero-sin-fecha h3 span{font-weight:400}
-.tablero-sin-fecha__lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:var(--sp-1)}
+/* Debajo del tablero: sin fecha y lo que viene después de esta semana. */
+.tablero-bajo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-3);margin-top:var(--sp-3);align-items:start}
+.tablero-bloque{padding:var(--sp-2);border:1px solid var(--line2);border-radius:var(--r-md);background:var(--sup2);min-height:80px}
+.tablero-bloque h3{margin:0 0 var(--sp-2);font-size:var(--fs-sm);display:flex;justify-content:space-between;color:var(--muted)}
+.tablero-bloque h3 span{font-weight:400}
+.tablero-bloque__lista{display:flex;flex-direction:column;gap:var(--sp-1)}
+.tablero-bloque__lista .tarjeta-tarea{margin-bottom:0}
+@media (max-width:900px){.tablero-bajo{grid-template-columns:1fr}}
 
 /* La descripción de la tarea se lee como la nota, dentro del panel. */
 .panel__nota--md{color:var(--fg);overflow-wrap:anywhere}
