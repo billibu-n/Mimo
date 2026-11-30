@@ -124,8 +124,8 @@ def main() -> int:
                    "catálogo: importa el título de la carrera", fallas)
             exigir(estado.get("carrera", {}).get("universidad") == "Universidad de Chile",
                    "catálogo: importa la universidad", fallas)
-            exigir(page.locator("#malla-k-creditos").inner_text().strip() == "0 / 354",
-                   "catálogo: la malla importada suma 354 SCT", fallas)
+            exigir(page.locator("#malla-k-creditos").inner_text().strip() == "0 / 351",
+                   "catálogo: la malla importada suma 351 SCT", fallas)
             exigir(estado.get("catalogo", {}).get("id") == "uchile-ingenieria-civil-mecanica-2021",
                    "catálogo: guarda la procedencia de la malla", fallas)
 

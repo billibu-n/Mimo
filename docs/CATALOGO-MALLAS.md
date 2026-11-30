@@ -31,6 +31,11 @@ Cobertura actual: **17 mallas**, 931 entradas. Incluye las 14 mallas de Título 
 de la FCFM (12 de ellas nuevas, versión 5 del catálogo Ucampus), Psicología, y las mallas
 de referencia de UdeC y USACH.
 
+**Ingeniería Civil Mecánica** es la única malla transcrita desde una imagen oficial de la
+malla: 11 semestres, 65 entradas y 351 SCT, con los requisitos de cada tarjeta. El JSON
+trae además `plan.etapas` (plan común I-IV, licenciatura V-VIII, especialidad IX-XI), que
+hoy es informativa: Mimo dibuja por `semestre`.
+
 ## Flujo
 
 1. **Malla → Catálogo** abre la ventana única.
