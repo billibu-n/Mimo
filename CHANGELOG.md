@@ -15,6 +15,9 @@
   con el motivo y **Reintentar**; la malla que ya tengas queda intacta.
 - El catálogo vive en un repositorio aparte, `billibu-n/mallas-mimo`, con datos CC BY 4.0
   y código MIT. Incluye la malla 2021 de Ingeniería Civil Mecánica aportada por el dueño.
+- El catálogo incorpora las **14 mallas de Título Profesional de la FCFM** (12 nuevas, versión 5
+  del catálogo Ucampus), además de Psicología, UdeC y USACH. Son 17 mallas y 931 entradas;
+  las de UdeC y USACH quedan marcadas como referencia.
 
 ## 1.2.0-beta.9 — 2026-11-24
 

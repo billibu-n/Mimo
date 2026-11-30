@@ -27,6 +27,10 @@ La app no guarda una copia del catálogo. Cada vez que se abre la ventana pide
 `indice.json` con `cache: "no-store"`; si falla, muestra el estado vacío y no toca la malla
 que ya esté cargada.
 
+Cobertura actual: **17 mallas**, 931 entradas. Incluye las 14 mallas de Título Profesional
+de la FCFM (12 de ellas nuevas, versión 5 del catálogo Ucampus), Psicología, y las mallas
+de referencia de UdeC y USACH.
+
 ## Flujo
 
 1. **Malla → Catálogo** abre la ventana única.

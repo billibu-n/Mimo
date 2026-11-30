@@ -140,7 +140,7 @@
     return '<article class="cat-malla__item" data-id="' + esc(m.id) + '">' +
       '<div class="cat-malla__item-cab"><div><h3>' + esc(m.carrera) + '</h3>' +
       '<p>' + esc(m.universidad) + '</p></div><span class="pill' + (referencia ? ' cat-malla__ref' : '') + '">' +
-      (referencia ? L("Referencia", "Reference", "参考") : esc(m.anio || "s/a")) + '</span></div>' +
+      (referencia ? L("Referencia", "Reference", "参考") : esc(m.anio || ("v" + (m.planVersion || "?")))) + '</span></div>' +
       '<p class="cat-malla__meta"><b>' + esc(m.semestres) + '</b> ' + L("semestres", "semesters", "学期") + ' · <b>' + esc(m.cursos) + '</b> ' +
         L("cursos", "courses", "课程") + ' · <b>' + esc(sct) + '</b>' + (estimado ? ' · ' + L("créditos estimados", "estimated credits", "估计学分") : '') + '</p>' +
       (dominio ? '<p class="cat-malla__fuente">' + L("Fuente", "Source", "来源") + ': ' + esc(dominio) +

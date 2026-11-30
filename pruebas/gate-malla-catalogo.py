@@ -79,11 +79,11 @@ def main() -> int:
             page.wait_for_timeout(900)
             exigir(page.locator("#modal-editor-tit").inner_text().strip() == "Catálogo de mallas",
                    "catálogo: abre la ventana del catálogo", fallas)
-            exigir(page.locator(".cat-malla__item").count() == 5,
-                   "catálogo: lista las 5 mallas del índice", fallas)
-            exigir("262 cursos" in page.locator("#cat-estado").inner_text(),
+            exigir(page.locator(".cat-malla__item").count() == 17,
+                   "catálogo: lista las 17 mallas del índice", fallas)
+            exigir("931 cursos" in page.locator("#cat-estado").inner_text(),
                    "catálogo: el estado suma los cursos", fallas)
-            exigir(page.locator(".cat-malla__item a[href$='.xlsx']").count() == 5,
+            exigir(page.locator(".cat-malla__item a[href$='.xlsx']").count() == 17,
                    "catálogo: cada malla ofrece Excel", fallas)
             exigir(page.locator(".cat-malla__ref").count() == 2,
                    "catálogo: marca las mallas de referencia", fallas)
@@ -92,7 +92,7 @@ def main() -> int:
 
             page.locator("#cat-uni").select_option("uchile")
             page.wait_for_timeout(120)
-            exigir(page.locator(".cat-malla__item").count() == 3,
+            exigir(page.locator(".cat-malla__item").count() == 15,
                    "catálogo: filtra por universidad", fallas)
             page.locator("#cat-carrera").select_option("Psicología")
             page.wait_for_timeout(120)
@@ -146,7 +146,7 @@ def main() -> int:
             ctx2.set_offline(False)
             page2.locator("#cat-reintentar").click()
             page2.wait_for_timeout(900)
-            exigir(page2.locator(".cat-malla__item").count() == 5,
+            exigir(page2.locator(".cat-malla__item").count() == 17,
                    "catálogo sin red: Reintentar recupera el índice", fallas)
 
             exigir(not errores, f"catálogo: consola limpia ({errores[:2]})", fallas)
