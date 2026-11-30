@@ -717,6 +717,7 @@ fn main() {
             almacen::estado_leer,
             almacen::respaldo_crear,
             almacen::respaldo_listar,
+            actualizaciones::actualizacion_entorno,
             actualizaciones::actualizacion_comprobar,
             actualizaciones::actualizacion_instalar,
             actualizaciones::actualizacion_abrir_release

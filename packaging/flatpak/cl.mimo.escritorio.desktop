@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Mimo
+Comment=Organizador personal para tu día, sin conexión
+Exec=mimo
+Icon=cl.mimo.escritorio
+Terminal=false
+Type=Application
+Categories=Utility;
+Keywords=calendario;tareas;notas;malla;calificaciones;estudio;
+StartupWMClass=mimo

@@ -1,0 +1,101 @@
+# Mimo para escritorio — Flatpak.
+#
+# Compila el mismo binario de `escritorio/` contra el runtime GNOME, así que deja
+# de depender del glibc y del WebKitGTK de cada distribución: el mismo artefacto
+# corre en Fedora, Debian, Ubuntu y Arch, y el WebKit se parchea al actualizar el
+# runtime.
+#
+# Construir e instalar en local:
+#   flatpak-builder --user --install --force-clean \
+#     --repo=packaging/flatpak/repo packaging/flatpak/build \
+#     packaging/flatpak/cl.mimo.escritorio.yml
+#   flatpak run cl.mimo.escritorio
+#
+# Empaquetar para publicar:
+#   flatpak build-bundle packaging/flatpak/repo Mimo.flatpak cl.mimo.escritorio
+#
+# El actualizador propio se apaga dentro del sandbox (ver `actualizaciones.rs`):
+# el binario vive en /app, que es de solo lectura. Las versiones las maneja
+# `flatpak update`.
+
+app-id: cl.mimo.escritorio
+runtime: org.gnome.Platform
+runtime-version: '49'
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: mimo
+
+finish-args:
+  # Catálogo de mallas y WebDAV: la app sale a internet.
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Llavero del sistema (Secret Service). Si no responde, la app ya cae al
+  # guardado cifrado propio.
+  - --talk-name=org.freedesktop.secrets
+  # La carpeta de sincronización la elige el usuario con un diálogo, y puede
+  # estar en cualquier parte de su carpeta personal. Con el portal solo se
+  # podría escribir en el documento elegido mientras la app siga abierta; el
+  # permiso amplio mantiene la sincronización entre sesiones.
+  - --filesystem=home
+  # WebKitGTK y GTK no usan el portal por su cuenta: sin esto el diálogo de
+  # carpetas muestra el sandbox en vez del equipo.
+  - --env=GTK_USE_PORTAL=1
+
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  env:
+    CARGO_HOME: /run/build/mimo/cargo
+    CARGO_NET_OFFLINE: 'true'
+
+modules:
+  - name: mimo
+    buildsystem: simple
+    build-commands:
+      # Se compila desde la raíz del build para que las fuentes vendorizadas
+      # (`cargo/vendor`, que deja cargo-sources.json) se resuelvan ahí.
+      - cargo build --release --locked --offline
+        --manifest-path escritorio/src-tauri/Cargo.toml
+
+      - install -Dm755 escritorio/src-tauri/target/release/mimo /app/bin/mimo
+
+      - install -Dm644 packaging/flatpak/cl.mimo.escritorio.desktop
+        /app/share/applications/cl.mimo.escritorio.desktop
+      - install -Dm644 escritorio/src-tauri/metainfo/cl.mimo.escritorio.metainfo.xml
+        /app/share/metainfo/cl.mimo.escritorio.metainfo.xml
+
+      # El metainfo es el mismo que instalan el RPM y el DEB; dentro del Flatpak
+      # el escritorio se llama como la app, así que se ajustan las dos
+      # referencias sin duplicar el archivo.
+      - sed -i
+        -e 's|<launchable type="desktop-id">Mimo.desktop</launchable>|<launchable type="desktop-id">cl.mimo.escritorio.desktop</launchable>|'
+        -e 's|<icon type="stock">mimo</icon>|<icon type="stock">cl.mimo.escritorio</icon>|'
+        /app/share/metainfo/cl.mimo.escritorio.metainfo.xml
+
+      - install -Dm644 escritorio/src-tauri/icons/icon.png
+        /app/share/icons/hicolor/512x512/apps/cl.mimo.escritorio.png
+      - install -Dm644 escritorio/src-tauri/icons/256x256.png
+        /app/share/icons/hicolor/256x256/apps/cl.mimo.escritorio.png
+      - install -Dm644 escritorio/src-tauri/icons/128x128.png
+        /app/share/icons/hicolor/128x128/apps/cl.mimo.escritorio.png
+      - install -Dm644 escritorio/src-tauri/icons/64x64.png
+        /app/share/icons/hicolor/64x64/apps/cl.mimo.escritorio.png
+      - install -Dm644 escritorio/src-tauri/icons/48x48.png
+        /app/share/icons/hicolor/48x48/apps/cl.mimo.escritorio.png
+
+    sources:
+      - cargo-sources.json
+      - type: dir
+        path: ../..
+        skip:
+          - .git
+          - .github
+          - .dsh
+          - publicacion
+          - pruebas
+          - packaging/flatpak/build
+          - packaging/flatpak/repo
+          - escritorio/release
+          - escritorio/src-tauri/target

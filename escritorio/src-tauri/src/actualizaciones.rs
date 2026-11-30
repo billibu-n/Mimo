@@ -34,6 +34,24 @@ pub enum EventoActualizacion {
     Instalado,
 }
 
+/// ¿Mimo corre dentro de un Flatpak? Flatpak deja el binario en `/app`, que es de
+/// solo lectura, así que el actualizador propio no puede reemplazarlo: la versión
+/// la mueve `flatpak update`.
+pub fn en_flatpak() -> bool {
+    std::path::Path::new("/.flatpak-info").exists()
+}
+
+/// Dónde vive esta copia de Mimo. El frontend lo usa para no ofrecer un botón que
+/// dentro de un Flatpak no puede funcionar.
+#[tauri::command]
+pub fn actualizacion_entorno() -> &'static str {
+    if en_flatpak() {
+        "flatpak"
+    } else {
+        "paquete"
+    }
+}
+
 fn endpoint(canal: &str) -> Result<String, String> {
     let canal = match canal {
         "beta" | "stable" => canal,
@@ -50,6 +68,11 @@ pub async fn actualizacion_comprobar(
     canal: String,
     pendiente: State<'_, ActualizacionPendiente>,
 ) -> Result<Option<InfoActualizacion>, String> {
+    if en_flatpak() {
+        return Err(
+            "Mimo se actualiza con Flatpak: `flatpak update cl.mimo.escritorio`.".into(),
+        );
+    }
     let url = Url::parse(&endpoint(&canal)?).map_err(|e| format!("URL de actualización: {e}"))?;
     let updater = app
         .updater_builder()

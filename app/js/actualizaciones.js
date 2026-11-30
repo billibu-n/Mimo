@@ -6,6 +6,8 @@
 
   var info = null;
   var ocupado = false;
+  // Dentro de un Flatpak el binario es de solo lectura: manda `flatpak update`.
+  var esFlatpak = false;
   var ultimaComprobacion = 0;
   var timer = null;
   var HORAS = 6 * 60 * 60 * 1000;
@@ -80,7 +82,7 @@
   }
 
   async function comprobar(manual) {
-    if (!tauri() || ocupado) return;
+    if (!tauri() || ocupado || esFlatpak) return;
     ocupado = true;
     pintarEstado(L("Buscando actualizaciones…", "Checking for updates…", "正在检查更新…"), false);
     try {
@@ -116,7 +118,7 @@
   }
 
   async function instalar() {
-    if (!tauri() || !info || ocupado) return;
+    if (!tauri() || !info || ocupado || esFlatpak) return;
     if (!window.confirm(L("Se creará un respaldo y se instalará Mimo " + info.version + ". La app se reiniciará. ¿Continuar?",
       "A backup will be created and Mimo " + info.version + " will be installed. The app will restart. Continue?",
       "将创建备份并安装 Mimo " + info.version + "。应用将重新启动。继续？"))) return;
@@ -160,7 +162,13 @@
     if (tauri()) invoke("actualizacion_abrir_release").catch(function () {});
   }
 
-  function init() {
+  function textoFlatpak() {
+    return L("Mimo se actualiza con Flatpak: flatpak update cl.mimo.escritorio.",
+      "Mimo updates through Flatpak: flatpak update cl.mimo.escritorio.",
+      "Mimo 通过 Flatpak 更新：flatpak update cl.mimo.escritorio。");
+  }
+
+  async function init() {
     var boton = $("#act-buscar");
     if (!boton) return;
     var sel = $("#act-canal");
@@ -179,6 +187,19 @@
       pintarEstado(L("Las actualizaciones automáticas están disponibles en la app de escritorio.", "Automatic updates are available in the desktop app.", "自动更新在桌面应用中可用。"), false);
       boton.disabled = true;
       return;
+    }
+    try {
+      if ((await invoke("actualizacion_entorno")) === "flatpak") {
+        esFlatpak = true;
+        pintarEstado(textoFlatpak(), false);
+        boton.disabled = true;
+        if (sel) sel.disabled = true;
+        if (auto) { auto.checked = false; auto.disabled = true; }
+        clearTimeout(timer);
+        return;
+      }
+    } catch (e) {
+      // Sin el comando (versión anterior del caparazón) se sigue por el camino normal.
     }
     pintarEstado(L("Listo para comprobar.", "Ready to check.", "可以检查。"), false);
     if (automatico()) setTimeout(function () { comprobar(false); }, 8000);

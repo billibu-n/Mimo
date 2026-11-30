@@ -3,6 +3,7 @@
 # No copia HTML, fuente, prototipos ni referencias.
 #
 # Deben estar en escritorio/release/ los artefactos que se quieran publicar:
+#   Mimo-*.flatpak                     Flatpak (recomendado en Linux)
 #   Mimo-*.rpm                         Fedora / RHEL
 #   Mimo_*.deb                         Debian / Ubuntu
 #   Mimo_*setup.exe                    Windows x64 (NSIS)
@@ -38,22 +39,24 @@ tomar() {
   return 0
 }
 
+FLATPAK=$(tomar 'Mimo-*.flatpak')
 RPM=$(tomar 'Mimo-*.rpm')
 DEB=$(tomar 'Mimo_*.deb')
 EXE=$(tomar 'Mimo_*setup.exe')
 ARCH=$(tomar 'mimo-*.pkg.tar.zst')
 
-[ -n "$RPM$DEB" ] || {
-  echo "ALTO: no hay RPM ni DEB en $REL."
-  echo "Construye con: cd escritorio && cargo tauri build --bundles deb,rpm"
+[ -n "$FLATPAK$RPM$DEB" ] || {
+  echo "ALTO: no hay Flatpak, RPM ni DEB en $REL."
+  echo "Construye el Flatpak con: packaging/flatpak (ver packaging/flatpak/README.md)"
+  echo "y el RPM/DEB con: cd escritorio && cargo tauri build --bundles deb,rpm"
   exit 1
 }
 
 # Solo se reemplazan paquetes generados dentro de publicacion/.
-rm -f -- "$PUB"/Mimo-*.rpm "$PUB"/Mimo_*.deb "$PUB"/Mimo_*setup.exe "$PUB"/mimo-*.pkg.tar.zst
+rm -f -- "$PUB"/Mimo-*.flatpak "$PUB"/Mimo-*.flatpak.sha256 "$PUB"/Mimo-*.rpm "$PUB"/Mimo_*.deb "$PUB"/Mimo_*setup.exe "$PUB"/mimo-*.pkg.tar.zst
 
 FICHEROS=""
-for f in "$RPM" "$DEB" "$EXE" "$ARCH"; do
+for f in "$FLATPAK" "$RPM" "$DEB" "$EXE" "$ARCH"; do
   [ -n "$f" ] || continue
   cp -- "$f" "$PUB"/
   FICHEROS="$FICHEROS $(basename "$f")"
@@ -70,6 +73,7 @@ echo "publicación lista:"
 for f in $FICHEROS tutorial.json LICENSE SHA256SUMS; do
   ls -lh "$PUB/$f"
 done
+[ -n "$FLATPAK" ] || echo "AVISO: falta el Flatpak; se copiará cuando exista en release/."
 [ -n "$EXE" ] || echo "AVISO: falta el instalador Windows; se copiará cuando exista en release/."
 [ -n "$ARCH" ] || echo "AVISO: falta el paquete Arch; se copiará cuando exista en release/."
 echo

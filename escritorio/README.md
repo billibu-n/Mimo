@@ -1,4 +1,20 @@
-# Mimo de escritorio (Tauri 2) — RPM, DEB, Arch y Windows
+# Mimo de escritorio (Tauri 2) — Flatpak, RPM, DEB, Arch y Windows
+
+En Linux, el formato recomendado es el Flatpak: un solo artefacto para todas las
+distribuciones. El manifiesto vive en `packaging/flatpak/` y se construye desde la
+raíz del repositorio:
+
+```bash
+flatpak-builder --user --install --force-clean \
+  --repo=packaging/flatpak/repo \
+  packaging/flatpak/build \
+  packaging/flatpak/cl.mimo.escritorio.yml
+```
+
+El detalle (runtime, permisos, `cargo-sources.json`, cómo regenerarlo y las notas
+para Flathub) está en `packaging/flatpak/README.md`.
+
+Para RPM y DEB, que se compilan contra el sistema:
 
 ```bash
 cd escritorio
@@ -11,8 +27,8 @@ cp "$HOME/.cache/mimo-tauri-target/release/bundle/deb/"*.deb release/
 ```
 
 Para la release de GitHub, `sh preparar-publicacion.sh` deja en `publicacion/` los paquetes que
-encuentre en `release/` (RPM, DEB, instalador Windows y paquete Arch), `tutorial.json`, `LICENSE`,
-`SHA256SUMS` y `LEEME.md`. No copia HTML ni carpetas históricas.
+encuentre en `release/` (Flatpak, RPM, DEB, instalador Windows y paquete Arch), `tutorial.json`,
+`LICENSE`, `SHA256SUMS` y `LEEME.md`. No copia HTML ni carpetas históricas.
 
 `cargo tauri build` usa directamente `<proyecto>/app/` como `frontendDist` (`../../app`). No hay
 copia intermedia ni paso de preparación: la app universal es la única fuente.

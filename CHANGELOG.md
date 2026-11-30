@@ -24,6 +24,18 @@
   `orden` y se conserva al recargar. `docs/EDICION-MALLA.md` documenta el modelo.
 - **Modo rápido corregido**: cerrar y reabrir un ramo ya no reinicia su progreso. Se guarda el
   estado previo y se restaura; las notas, sesiones y vínculos no se tocan.
+- **Malla oficial de Civil Mecánica**: 65 entradas, 351 SCT y tres etapas (plan común,
+  licenciatura, especialidad). Corrige códigos, niveles y requisitos de la transcripción anterior.
+
+### Escritorio
+
+- **Flatpak**: nuevo empaquetado en `packaging/flatpak/`, con manifiesto, `.desktop`, permisos
+  justificados y `cargo-sources.json` vendorizado. Es un solo artefacto para Fedora, Debian,
+  Ubuntu y Arch, porque el glibc y el WebKitGTK vienen del runtime GNOME.
+- Dentro del Flatpak el actualizador propio queda apagado: Ajustes → Actualizaciones muestra
+  `flatpak update cl.mimo.escritorio` en vez del botón, porque `/app` es de solo lectura.
+- `scripts/verificar-flatpak.py` revisa que el manifiesto y `cargo-sources.json` sigan en fase
+  con `Cargo.lock`, y el workflow lo corre antes de construir.
 
 ## 1.2.0-beta.9 — 2026-11-24
 

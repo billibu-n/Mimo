@@ -126,6 +126,49 @@ jobs:
             escritorio/src-tauri/target/release/bundle/rpm/*.rpm
             escritorio/src-tauri/target/release/bundle/rpm/*.rpm.sig
 
+  flatpak:
+    name: Linux (Flatpak)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Revisar manifiesto y fuentes
+        run: |
+          python3 -m pip install --quiet pyyaml
+          python3 scripts/verificar-flatpak.py
+
+      - name: Instalar flatpak-builder y el runtime
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+          flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y --noninteractive flathub \
+            org.gnome.Platform//49 \
+            org.gnome.Sdk//49 \
+            org.freedesktop.Sdk.Extension.rust-stable//25.08
+
+      - name: Construir el Flatpak
+        run: |
+          set -euo pipefail
+          VERSION=$(python3 -c "import json;print(json.load(open('escritorio/src-tauri/tauri.conf.json'))['version'])")
+          echo "Version: $VERSION"
+          flatpak-builder --user --force-clean --disable-rofiles-fuse \
+            --repo=packaging/flatpak/repo \
+            packaging/flatpak/build \
+            packaging/flatpak/cl.mimo.escritorio.yml
+          flatpak build-bundle packaging/flatpak/repo "Mimo-${VERSION}.flatpak" cl.mimo.escritorio
+          sha256sum "Mimo-${VERSION}.flatpak" > "Mimo-${VERSION}.flatpak.sha256"
+          ls -lh "Mimo-${VERSION}.flatpak"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-flatpak
+          if-no-files-found: error
+          path: |
+            Mimo-*.flatpak
+            Mimo-*.flatpak.sha256
+
   windows:
     name: Windows (NSIS x64)
     runs-on: windows-latest

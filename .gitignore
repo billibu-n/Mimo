@@ -14,3 +14,8 @@ publicacion/
 packaging/arch/src/
 packaging/arch/pkg/
 packaging/arch/*.pkg.tar.zst
+# Flatpak: build, repo y bundles se regeneran; solo se versiona el manifiesto.
+packaging/flatpak/build/
+packaging/flatpak/repo/
+packaging/flatpak/.flatpak-builder/
+*.flatpak

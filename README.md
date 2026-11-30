@@ -29,14 +29,17 @@ web completa, sin instalación. Los instaladores de escritorio de la misma versi
 
 | Tu sistema | Archivo | Cómo instalarlo |
 |---|---|---|
+| **Linux (cualquiera)** | [Mimo-1.2.0-beta.10.flatpak](https://github.com/billibu-n/Mimo/releases/latest) | `flatpak install --user ./Mimo-1.2.0-beta.10.flatpak` |
 | **Fedora 40+ / RHEL 10+** | [Mimo-1.2.0-beta.8-1.x86_64.rpm](https://github.com/billibu-n/Mimo/releases/download/v1.2.0-beta.8/Mimo-1.2.0-beta.8-1.x86_64.rpm) | `sudo dnf install ./Mimo-1.2.0-beta.8-1.x86_64.rpm` |
 | **Debian / Ubuntu 24.04+** | [Mimo_1.2.0-beta.8_amd64.deb](https://github.com/billibu-n/Mimo/releases/download/v1.2.0-beta.8/Mimo_1.2.0-beta.8_amd64.deb) | `sudo apt install ./Mimo_1.2.0-beta.8_amd64.deb` |
 | **Arch Linux** | [mimo-1.2.0beta.8-1-x86_64.pkg.tar.zst](https://github.com/billibu-n/Mimo/releases/download/v1.2.0-beta.8/mimo-1.2.0beta.8-1-x86_64.pkg.tar.zst) | `sudo pacman -U ./mimo-1.2.0beta.8-1-x86_64.pkg.tar.zst` |
 | **Windows 10/11 x64** | [Mimo_1.2.0-beta.8_x64-setup.exe](https://github.com/billibu-n/Mimo/releases/download/v1.2.0-beta.8/Mimo_1.2.0-beta.8_x64-setup.exe) | Doble clic. Se instala por usuario, sin administrador. |
 
-Los paquetes Linux necesitan **WebKitGTK 4.1** y **GTK 3**, y glibc **2.39** o superior. En
-Windows, el instalador incluye el bootstrapper de WebView2 y pide conexión si el sistema no lo
-tiene.
+El **Flatpak** es el formato recomendado en Linux: trae su propio runtime GNOME y funciona en
+cualquier distribución sin depender del glibc ni del WebKitGTK del sistema. El RPM, el DEB y el
+paquete de Arch siguen publicándose y sí necesitan **WebKitGTK 4.1**, **GTK 3** y glibc **2.39**
+o superior. En Windows, el instalador incluye el bootstrapper de WebView2 y pide conexión si el
+sistema no lo tiene.
 
 > **Windows SmartScreen:** el instalador no tiene Authenticode, así que puede aparecer “Windows protegió
 > tu PC”. Elige *Más información* → *Ejecutar de todas formas*. Es una beta sin certificado de

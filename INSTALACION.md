@@ -9,10 +9,37 @@ La **beta.8** también se puede probar sin instalar en
 
 | Sistema | Archivo | Instalación |
 |---|---|---|
+| Linux (cualquiera) x86_64 | `Mimo-1.2.0-beta.10.flatpak` | `flatpak install --user ./Mimo-1.2.0-beta.10.flatpak` |
 | Fedora 40+ / RHEL 10+ x86_64 | `Mimo-1.2.0-beta.8-1.x86_64.rpm` | `sudo dnf install ./Mimo-1.2.0-beta.8-1.x86_64.rpm` |
 | Debian 13 / Ubuntu 24.04+ amd64 | `Mimo_1.2.0-beta.8_amd64.deb` | `sudo apt install ./Mimo_1.2.0-beta.8_amd64.deb` |
 | Arch Linux x86_64 | `mimo-1.2.0beta.8-1-x86_64.pkg.tar.zst` | `sudo pacman -U ./mimo-1.2.0beta.8-1-x86_64.pkg.tar.zst` |
 | Windows 10/11 x64 | `Mimo_1.2.0-beta.8_x64-setup.exe` | Doble clic; instalación por usuario |
+
+## Linux: Flatpak (recomendado)
+
+Un solo archivo sirve para Fedora, Debian, Ubuntu y Arch: trae su propio runtime
+GNOME, así que no depende del glibc ni del WebKitGTK de tu distribución.
+
+```bash
+flatpak install --user ./Mimo-1.2.0-beta.10.flatpak
+flatpak run cl.mimo.escritorio
+```
+
+Si no tienes Flatpak:
+
+```bash
+# Fedora
+sudo dnf install flatpak
+# Debian / Ubuntu
+sudo apt install flatpak
+# Arch
+sudo pacman -S flatpak
+```
+
+La app queda aislada del sistema. Lo único que toca fuera de su carpeta es la
+carpeta de sincronización que elijas y el llavero del sistema. Se actualiza con
+`flatpak update cl.mimo.escritorio`; Mimo lo dice en Ajustes → Actualizaciones y
+no ofrece el botón de actualizar por su cuenta.
 
 ## Fedora 40+ / RHEL 10+
 
