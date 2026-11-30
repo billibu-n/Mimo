@@ -121,3 +121,4 @@
 .cat-malla__vacio p{margin:0 0 var(--sp-3);color:var(--muted);font-size:var(--fs-sm);line-height:1.5}
 @media (max-width:980px){.cat-malla__barra{grid-template-columns:1fr 1fr}.cat-malla__campo--buscar{grid-column:1/-1}}
 @media (max-width:620px){.cat-malla__barra{grid-template-columns:1fr}.cat-malla__lista{grid-template-columns:1fr;max-height:50vh}}
+.cat-malla__item-cab .cat-malla__ref{border-color:color-mix(in srgb,var(--warn) 45%,var(--line));background:color-mix(in srgb,var(--warn) 12%,var(--sup));color:var(--warn)}

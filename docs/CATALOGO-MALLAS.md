@@ -40,6 +40,10 @@ que ya esté cargada.
 Cada tarjeta también ofrece **JSON**, **CSV** y **Excel**. Son descargas directas del
 catálogo; no pasan por el estado de Mimo.
 
+El índice marca con `"completa": false` las mallas de **referencia** (UdeC y USACH): tienen
+los cursos y semestres, pero no códigos, SCT ni prerrequisitos oficiales. Mimo las muestra
+con la etiqueta **Referencia** y igual permite importarlas.
+
 ## Adaptador `mallas-cl/catalogo` → `mimo.malla`
 
 | Catálogo | Mimo |

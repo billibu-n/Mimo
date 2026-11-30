@@ -134,14 +134,17 @@
   function tarjeta(opts, m) {
     var L = function (a, b, c) { return texto(opts, a, b, c); };
     var estimado = !m.creditosOficiales;
+    var referencia = m.completa === false;
     var sct = num(sctDe(m)) + " SCT" + (estimado ? " " + L("(est.)", "(est.)", "（估计）") : "");
     var dominio = m.fuente && m.fuente.url ? String(m.fuente.url).replace(/^https?:\/\//, "").split("/")[0] : "";
     return '<article class="cat-malla__item" data-id="' + esc(m.id) + '">' +
       '<div class="cat-malla__item-cab"><div><h3>' + esc(m.carrera) + '</h3>' +
-      '<p>' + esc(m.universidad) + '</p></div><span class="pill">' + esc(m.anio || "s/a") + '</span></div>' +
+      '<p>' + esc(m.universidad) + '</p></div><span class="pill' + (referencia ? ' cat-malla__ref' : '') + '">' +
+      (referencia ? L("Referencia", "Reference", "参考") : esc(m.anio || "s/a")) + '</span></div>' +
       '<p class="cat-malla__meta"><b>' + esc(m.semestres) + '</b> ' + L("semestres", "semesters", "学期") + ' · <b>' + esc(m.cursos) + '</b> ' +
         L("cursos", "courses", "课程") + ' · <b>' + esc(sct) + '</b>' + (estimado ? ' · ' + L("créditos estimados", "estimated credits", "估计学分") : '') + '</p>' +
-      (dominio ? '<p class="cat-malla__fuente">' + L("Fuente", "Source", "来源") + ': ' + esc(dominio) + (estimado ? ' · ' + L("SCT estimados", "estimated SCT", "估计 SCT") : '') + '</p>' : '') +
+      (dominio ? '<p class="cat-malla__fuente">' + L("Fuente", "Source", "来源") + ': ' + esc(dominio) +
+        (referencia ? ' · ' + L("malla de referencia", "reference plan", "参考规划") : (estimado ? ' · ' + L("SCT estimados", "estimated SCT", "估计 SCT") : '')) + '</p>' : '') +
       '<div class="cat-malla__acciones">' +
         '<button class="btn btn-primario btn--chico" type="button" data-importar="' + esc(m.id) + '">' + L("Importar", "Import", "导入") + '</button>' +
         '<a class="btn btn--chico" href="' + esc(base() + m.archivo) + '" download>' + L("JSON", "JSON", "JSON") + '</a>' +

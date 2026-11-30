@@ -81,10 +81,14 @@ def main() -> int:
                    "catálogo: abre la ventana del catálogo", fallas)
             exigir(page.locator(".cat-malla__item").count() == 5,
                    "catálogo: lista las 5 mallas del índice", fallas)
-            exigir("240 cursos" in page.locator("#cat-estado").inner_text(),
+            exigir("262 cursos" in page.locator("#cat-estado").inner_text(),
                    "catálogo: el estado suma los cursos", fallas)
             exigir(page.locator(".cat-malla__item a[href$='.xlsx']").count() == 5,
                    "catálogo: cada malla ofrece Excel", fallas)
+            exigir(page.locator(".cat-malla__ref").count() == 2,
+                   "catálogo: marca las mallas de referencia", fallas)
+            exigir("365 SCT" in page.locator(".cat-malla__item", has_text="Ingeniería Civil en Computación").inner_text(),
+                   "catálogo: Computación incluye los grupos del Título Profesional", fallas)
 
             page.locator("#cat-uni").select_option("uchile")
             page.wait_for_timeout(120)
