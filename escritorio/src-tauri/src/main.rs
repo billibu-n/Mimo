@@ -573,7 +573,7 @@ const GUION_SONDA: &str = r#"
     r.nota_guardada = (estado.notas || []).some(function (n) { return n.titulo === 'Nota Tauri'; });
     r.notas = (estado.notas || []).length;
 
-    document.querySelector('#tabs [data-ir="ajustes"]').click();
+    document.querySelector('#btn-ajustes').click();
     await esperar(200);
     r.grupos = document.querySelectorAll('.ajustes-grupo').length;
     r.sync_card = !!document.querySelector('#sync-card');

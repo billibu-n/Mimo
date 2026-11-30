@@ -1,8 +1,8 @@
 # Plan de correcciones estéticas — Mimo
 
-> **Estado:** Fase 2A en curso; E-01 y T-01…T-04 hechas, suite 43/43. Sigue E-12 (D-09 provisional: la letra sigue en `rem`).
-> **Base:** `t/beta-9` en `4896e08`.
-> **Rama de trabajo:** `t/estetica`, creada desde `4896e08`; se mergea a `t/beta-9` al cerrar.
+> **Estado:** Fase 2A en curso; E-01 hecha, suite 43/43. Sigue E-12 (D-09 provisional: la letra sigue en `rem`).
+> **Base:** `t/beta-10`, creada desde `t/beta-9` (beta.9 publicada, con la fase 1 estética). Versión `1.2.0-beta.10`.
+> **Rama de trabajo:** `t/beta-10`; aquí siguen las fases 2A–5 y de aquí sale la próxima beta.
 > **Fuente de verdad:** este archivo. Si el chat se compacta o se pierde, se retoma por §0.
 > **Regla:** una unidad = un commit verificable. El estado de este documento se actualiza en el mismo commit que el código.
 
@@ -33,7 +33,7 @@ Si hay una decisión sin responder, usa el default de §2 y márcala `provisiona
 - `docs/DISENO.md` escrito y `CHANGELOG.md` actualizado.
 - Ninguna fila de §4 queda `pendiente`; las descartadas citan su decisión (`D-xx`) y el motivo.
 
-**No objetivos:** nuevas funciones, base de alimentos/calorías, cambio de esquema de datos, bump de versión, release, push a `master`. Este plan es presentación y semántica de lectura.
+**No objetivos:** nuevas funciones, base de alimentos/calorías, cambio de esquema de datos, release ni push a `master`. El bump a `1.2.0-beta.10` ya se hizo en esta rama; el plan es presentación y semántica de lectura.
 
 ## 1.1 Grilla de 5 px y capa de componentes
 
@@ -479,7 +479,7 @@ Regla: el gate **no** se pone rojo por una unidad que aún no se hace. E-00 crea
 | 2026-11-24 | T-03 | dcc5f59 | Color de meta por RGB (0–255) y paleta de tokens/paleta de identidad, con vista previa. `color` es aditivo; la tarjeta, el anillo, la barra y el gráfico usan `--prog-color`. |
 | 2026-11-24 | T-04 | T-04 | `gate-iconos.py` (43.º gate): packs nativo/KDE, cambio de pack, importación de carpeta, persistencia, fallback, uso en ramo y meta, y color RGB/paleta. `docs/ICONOS.md`, `docs/ESQUEMA.md`, `CREDITOS.md`. |
 | 2026-11-24 | T-05 | T-05 | Icono de la barra en Wayland: el `app_id` real es `mimo` y el paquete solo instalaba `Mimo.desktop`; se agrega `mimo.desktop` oculto (`NoDisplay=true`, `Icon=mimo`) al RPM, DEB y Arch. `gate-arquitectura` lo mide. |
-
+| 2026-11-30 | — | — | Rama `t/beta-10` creada desde `t/beta-9` (beta.9 publicada + fase 1 estética). Versión a `1.2.0-beta.10` en app, esquema, tutorial, Tauri, metainfo y los cinco gates que la fijan; el sondeo de Tauri abre Ajustes con el engranaje, no con la pestaña. Sigue E-12. |
 | 2026-11-24 | — | 4a1ee90 | Publicación **v1.2.0-beta.9 solo Fedora x86_64**: RPM `Mimo-1.2.0-beta.9-1.x86_64.rpm`, firma del actualizador, `beta.json`, `LEEME`, `LICENSE`, `tutorial.json` y `SHA256SUMS`. Suite 43/43. Sin DEB, Arch ni Windows; esas plataformas siguen en beta.8. RPM sin firma GPG local. |
 
 ## 10. Cola por gravedad (resumen)
