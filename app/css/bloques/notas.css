@@ -35,7 +35,9 @@
 .nota-preview blockquote{margin:0 0 var(--sp-2);padding:var(--sp-2) var(--sp-3);border-left:3px solid var(--ac);background:var(--sup2);color:var(--muted2)}
 .nota-preview blockquote > :last-child{margin-bottom:0}
 .nota-preview hr{border:0;border-top:1px solid var(--line);margin:var(--sp-3) 0}
-.nota-preview a{color:var(--ac);text-decoration:underline;text-underline-offset:2px}
+.nota-preview a{color:var(--ac);text-decoration:underline;text-underline-offset:2px;word-break:break-word}
+.nota-preview a:hover{text-decoration-thickness:2px}
+.nota-preview a:focus-visible{outline:2px solid var(--ac);outline-offset:2px;border-radius:2px}
 .nota-preview u{text-decoration:underline;text-underline-offset:2px}
 .nota-preview mark{background:var(--pill-warn-bg);color:var(--pill-warn-fg);padding:0 2px}
 .nota-preview code{background:var(--sup2);padding:1px 4px;border-radius:4px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.9em}

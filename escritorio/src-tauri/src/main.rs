@@ -303,24 +303,48 @@ fn sonda_informe(payload: String) {
     std::process::exit(0);
 }
 
-/// Abre una URL en el navegador del sistema. Sin plugin y sin shell: se lanza el
-/// abridor del escritorio. Solo http y https.
+/// Abre un enlace con el programa del sistema: navegador para http/https, correo
+/// para mailto y teléfono para tel. Sin plugin y sin shell: se lanza el abridor
+/// del escritorio.
 #[tauri::command]
 fn abrir_navegador(url: String) -> Result<(), String> {
-    if !(url.starts_with("http://") || url.starts_with("https://")) {
-        return Err("Solo se permite http o https.".into());
+    let permitido = ["http://", "https://", "mailto:", "tel:"]
+        .iter()
+        .any(|p| url.starts_with(p));
+    if !permitido {
+        return Err("Solo se permite http, https, mailto o tel.".into());
     }
     #[cfg(target_os = "linux")]
-    let (programa, args) = ("xdg-open", vec![url.clone()]);
+    {
+        // `xdg-open` es el abridor del escritorio; dentro de un Flatpak pasa por el
+        // portal OpenURI. `gio` es el respaldo si la imagen no trae xdg-utils.
+        let intentos: [(&str, Vec<&str>); 2] = [
+            ("xdg-open", vec![url.as_str()]),
+            ("gio", vec!["open", url.as_str()]),
+        ];
+        for (programa, args) in intentos {
+            if std::process::Command::new(programa).args(args).spawn().is_ok() {
+                return Ok(());
+            }
+        }
+        Err("no se pudo abrir el enlace: falta xdg-open o gio".into())
+    }
     #[cfg(target_os = "macos")]
-    let (programa, args) = ("open", vec![url.clone()]);
+    {
+        std::process::Command::new("open")
+            .arg(&url)
+            .spawn()
+            .map(|_| ())
+            .map_err(|e| format!("no se pudo abrir el enlace: {e}"))
+    }
     #[cfg(target_os = "windows")]
-    let (programa, args) = ("cmd", vec!["/C".to_string(), "start".to_string(), String::new(), url.clone()]);
-    std::process::Command::new(programa)
-        .args(args)
-        .spawn()
-        .map(|_| ())
-        .map_err(|e| format!("no se pudo abrir el navegador: {e}"))
+    {
+        std::process::Command::new("cmd")
+            .args(["/C", "start", "", &url])
+            .spawn()
+            .map(|_| ())
+            .map_err(|e| format!("no se pudo abrir el enlace: {e}"))
+    }
 }
 
 /// Llavero del sistema. Guarda la contraseña de aplicación de WebDAV y los tokens

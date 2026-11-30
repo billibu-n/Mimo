@@ -27,6 +27,14 @@
 - **Malla oficial de Civil Mecánica**: 65 entradas, 351 SCT y tres etapas (plan común,
   licenciatura, especialidad). Corrige códigos, niveles y requisitos de la transcripción anterior.
 
+### Notas
+
+- **Enlaces y correos sueltos**: al ver la vista previa, un `correo@dominio`, un
+  `www.algo.cl`, una dirección `http(s)://` o un teléfono con código de país se vuelven
+  enlaces. El clic abre el programa del sistema —navegador, correo o teléfono— y nunca
+  navega dentro de la app. Un enlace escrito en Markdown sigue funcionando igual y no se
+  duplica.
+
 ### Escritorio
 
 - **Flatpak**: nuevo empaquetado en `packaging/flatpak/`, con manifiesto, `.desktop`, permisos
@@ -94,6 +102,14 @@
 - Las metas de Progreso eligen color por **RGB** o por una paleta de colores predefinidos,
   con vista previa; el color propio se pinta en la tarjeta, el anillo, la barra y el gráfico.
 - `gate-iconos` mide packs, importación, persistencia, fallback, ramo, meta y color.
+
+### Notas
+
+- **Enlaces y correos sueltos**: al ver la vista previa, un `correo@dominio`, un
+  `www.algo.cl`, una dirección `http(s)://` o un teléfono con código de país se vuelven
+  enlaces. El clic abre el programa del sistema —navegador, correo o teléfono— y nunca
+  navega dentro de la app. Un enlace escrito en Markdown sigue funcionando igual y no se
+  duplica.
 
 ### Escritorio
 

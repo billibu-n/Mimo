@@ -81,7 +81,7 @@
       out.push("<p>" + marcarInline(x) + "</p>");
     });
     cerrar();
-    return renderMathHTML(restituirMatematicas(out.join(""), g.guardados));
+    return renderMathHTML(restituirMatematicas(autoenlazar(out.join("")), g.guardados));
   }
 
   function renderMarkdown(txt) {
@@ -93,7 +93,8 @@
     var renderer = new marked.Renderer();
     renderer.link = function (href, title, text) {
       var h = String(href || "").trim();
-      if (!/^(https?:\/\/|mailto:|#)/i.test(h)) h = "#";
+      if (/^www\./i.test(h)) h = "https://" + h;
+      if (!/^(https?:\/\/|mailto:|tel:|#)/i.test(h)) h = "#";
       return '<a href="' + esc(h) + '" target="_blank" rel="noopener noreferrer"' +
         (title ? ' title="' + esc(title) + '"' : "") + ">" + text + "</a>";
     };
@@ -107,8 +108,103 @@
       ADD_ATTR: ["target", "rel", "checked", "disabled", "type", "class"],
       ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|tel|data:image\/)|#|\/|\.{1,2}\/|[^:]*$)/i
     });
-    return renderMathHTML(restituirMatematicas(html, g.guardados));
+    return renderMathHTML(restituirMatematicas(autoenlazar(html), g.guardados));
   }
+
+
+  /* Enlaces sueltos. El texto de una nota puede traer una dirección escrita a
+     mano (correo, www., http, teléfono internacional); se convierte en enlace al
+     dibujar la vista previa y el clic se manda al sistema, nunca al WebView: si
+     navegara aquí adentro, se perdería la app. */
+  var RE_ENLACE = /(https?:\/\/[^\s<>"'`]+|www\.[^\s<>"'`]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|\+\d[\d\s().-]{6,}\d)/g;
+
+  function limpiarEnlace(t) {
+    return String(t || "").replace(/[\s.,;:!?»”"')\]]+$/, "");
+  }
+
+  function destinoEnlace(t) {
+    if (/^https?:\/\//i.test(t)) return t;
+    if (/^www\./i.test(t)) return "https://" + t;
+    if (/^\+/.test(t)) return "tel:" + t.replace(/[^\d+]/g, "");
+    return "mailto:" + t;
+  }
+
+  /* Convierte en <a> los enlaces que estén en nodos de texto, sin tocar los que
+     ya son enlace ni lo que está dentro de código. */
+  function autoenlazar(html) {
+    if (!window.DOMParser || !document.createTreeWalker) return html;
+    var doc;
+    try {
+      doc = new DOMParser().parseFromString('<div id="md-raiz">' + html + "</div>", "text/html");
+    } catch (e) { return html; }
+    var raiz = doc.getElementById("md-raiz");
+    if (!raiz) return html;
+    // marked ya enlaza los `www.` pero los deja en http://; el texto dice www, así que
+    // el destino va por https.
+    Array.prototype.forEach.call(raiz.querySelectorAll("a[href]"), function (a) {
+      var h = a.getAttribute("href") || "";
+      if (/^http:\/\/www\./i.test(h) && /^www\./i.test((a.textContent || "").trim())) {
+        a.setAttribute("href", h.replace(/^http:\/\//i, "https://"));
+      }
+    });
+    var walker = doc.createTreeWalker(raiz, NodeFilter.SHOW_TEXT, null);
+    var nodos = [];
+    while (walker.nextNode()) nodos.push(walker.currentNode);
+    nodos.forEach(function (nodo) {
+      var padre = nodo.parentNode;
+      if (!padre || /^(A|CODE|PRE|SCRIPT|STYLE)$/.test(padre.nodeName)) return;
+      var texto = nodo.nodeValue || "";
+      RE_ENLACE.lastIndex = 0;
+      if (!RE_ENLACE.test(texto)) return;
+      RE_ENLACE.lastIndex = 0;
+      var frag = doc.createDocumentFragment(), ultimo = 0, m;
+      while ((m = RE_ENLACE.exec(texto))) {
+        var limpio = limpiarEnlace(m[0]);
+        if (!limpio) continue;
+        if (m.index > ultimo) frag.appendChild(doc.createTextNode(texto.slice(ultimo, m.index)));
+        var a = doc.createElement("a");
+        a.setAttribute("href", destinoEnlace(limpio));
+        a.setAttribute("target", "_blank");
+        a.setAttribute("rel", "noopener noreferrer");
+        a.textContent = limpio;
+        frag.appendChild(a);
+        ultimo = m.index + limpio.length;
+      }
+      if (!frag.childNodes.length) return;
+      if (ultimo < texto.length) frag.appendChild(doc.createTextNode(texto.slice(ultimo)));
+      padre.replaceChild(frag, nodo);
+    });
+    return raiz.innerHTML;
+  }
+
+  /* Abre fuera de la app. En escritorio manda el comando de Rust (`xdg-open`
+     detrás, que dentro de un Flatpak pasa por el portal); en el navegador, una
+     pestaña nueva. */
+  function abrirEnlace(href) {
+    var url = String(href || "").trim();
+    if (!/^(https?:\/\/|mailto:|tel:)/i.test(url)) return false;
+    var t = window.__TAURI_INTERNALS__ || (window.__TAURI__ && window.__TAURI__.core);
+    if (t && t.invoke) {
+      t.invoke("abrir_navegador", { url: url }).catch(function () {
+        try { window.open(url, "_blank", "noopener"); } catch (e) { /* sin salida */ }
+      });
+      return true;
+    }
+    try {
+      return !!window.open(url, "_blank", "noopener");
+    } catch (e) { return false; }
+  }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    var a = t && t.closest ? t.closest("a[href]") : null;
+    if (!a) return;
+    var href = a.getAttribute("href") || "";
+    if (!/^(https?:\/\/|mailto:|tel:)/i.test(href)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    abrirEnlace(href);
+  }, true);
 
   /* Aplica un formato sobre la selección de un textarea. Es el mismo motor que
      usa Notas; `L` solo aporta las palabras de relleno («texto», «código»…). */
@@ -260,6 +356,8 @@
 
   window.MimoEditorMD = {
     renderMarkdown: renderMarkdown,
+    autoenlazar: autoenlazar,
+    abrirEnlace: abrirEnlace,
     aplicarFormato: aplicarFormato,
     toolbarHTML: toolbarHTML,
     campoHTML: campoHTML,
