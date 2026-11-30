@@ -6,7 +6,7 @@ impresión: cada uno devuelve 0/1 y cita su medida.
 ## Correr
 
 ```bash
-python3 pruebas/correr-gates.py     # los 38 gates web, resumen al final
+python3 pruebas/correr-gates.py     # los 44 gates web, resumen al final
 ```
 
 El binario de escritorio se mide aparte, porque compila. El gate lo arranca en modo headless
@@ -40,6 +40,7 @@ Un gate que no discrimina es un gate roto.
 | `gate-actualizacion` | configuración Tauri del updater, tarjeta de Ajustes, versión única y manifiesto por tipo de paquete (sin genérico ni Arch) | falta pubkey, endpoint `latest`, manifiesto con clave genérica o firma ausente |
 | `gate-tutorial` | `app/tutorial.json` es un `mimo.backup` con la versión de la app, el proyecto Mimo, 11 tareas y la nota con Markdown | JSON inválido, versión distinta, sin proyecto o sin la nota |
 | `gate-calificaciones` | notas por categoría, examen y eximición; escala 1.0–7.0 y umbral 4.0, nota final editable en su propia caja que pasa al Historial y persiste al recargar, activo/disponible/historial, alta desde el modal, retiro no destructivo con deshacer, cierre sin nota de examen, clic derecho y 411 | disponible confundido con activo, retiro que borra datos, final duplicada o inventada, curso atrapado en abierto o menú sin edición |
+| `gate-malla-catalogo` | catálogo de mallas en Malla: índice de GitHub Pages, filtros por universidad/carrera, orden, importación de 65 cursos con carrera y procedencia, Excel descargable, sin red con Reintentar y consola limpia | catálogo que no abre, filtros que no reducen, importación que no reemplaza o estado vacío ausente |
 | `gate-malla-grafo` | grafo de Malla: entrada sin selección, 39 aristas ortogonales con arcos de radio 6, corredores compartidos (5 carriles para 6 columnas y 3 franjas para 13 saltos), trazo que no baja de las tarjetas ni entra en una ficha, selección con 3 aristas y 26 tarjetas atenuadas, estable al repintar, a 1440 y 411 | curva bezier, tramo inclinado, banda inferior, un carril por arista, línea sobre una ficha o selección que no atenúa el resto |
 | `gate-tareas-tablero` | Tablero inicial con cinco filtros, anillo semanal, completar y tachar desde la tarjeta, prioridad arriba/abajo en el menú contextual, clic derecho en Tareas/Malla/Calendario, persistencia y 411 | vista inicial Hoy, sin filtros ni barra, sin completar desde tarjeta o sin prioridad en el menú |
 | `gate-tareas-anillo` | anillo semanal de Tareas: ocurrencias hechas/pendientes, centro con el porcentaje pendiente, leyenda 2/1/3, completar lo mueve sin recargar, sigue en «Al día», vacío en 0 % y 411 sin desborde | sin anillo, cuentas de tareas en vez de ocurrencias, porcentaje o leyenda que no cambian al completar, o desborde |

@@ -97,3 +97,27 @@
 .malla-falta{margin:var(--sp-2) 0 0;color:var(--bad);font-size:var(--fs-xs)}
 @media (max-width:900px){.malla{--malla-sep-base:34px}.malla-col{width:178px;flex-basis:178px}.malla-chips{grid-template-columns:1fr}.malla-intro{flex-direction:column}}
 @media (max-width:520px){.malla-col{width:168px;flex-basis:168px}.malla-barra #malla-quitar-sel{flex:1 1 100%}.malla-ficha{flex-direction:column;align-items:flex-start}}
+
+/* Catálogo de mallas (ventana única). */
+.cat-malla{display:flex;flex-direction:column;gap:var(--sp-3);min-width:0}
+.cat-malla__barra{display:grid;grid-template-columns:minmax(200px,1.6fr) repeat(3,minmax(140px,1fr));gap:var(--sp-2);align-items:end}
+.cat-malla__campo{display:flex;flex-direction:column;gap:5px;min-width:0;font-size:var(--fs-xs);font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.cat-malla__campo .entrada{width:100%;text-transform:none;letter-spacing:0;font-weight:400}
+.cat-malla__estado{margin:0;color:var(--muted);font-size:var(--fs-sm);min-height:1.4em}
+.cat-malla__lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:var(--sp-3);max-height:min(56vh,520px);overflow:auto;padding:2px}
+.cat-malla__item{display:flex;flex-direction:column;gap:var(--sp-2);border:1px solid var(--line2);border-radius:var(--r-md);background:var(--sup2);padding:var(--sp-3);min-width:0}
+.cat-malla__item-cab{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--sp-2)}
+.cat-malla__item-cab h3{margin:0;font-size:var(--fs-md);line-height:1.25}
+.cat-malla__item-cab p{margin:3px 0 0;color:var(--muted);font-size:var(--fs-sm);line-height:1.3}
+.cat-malla__item-cab .pill{flex:none}
+.cat-malla__meta{margin:0;color:var(--muted);font-size:var(--fs-xs);line-height:1.45}
+.cat-malla__meta b{color:var(--fg);font-variant-numeric:tabular-nums}
+.cat-malla__fuente{margin:0;color:var(--muted2);font-size:var(--fs-xs);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cat-malla__acciones{display:flex;flex-wrap:wrap;gap:5px;margin-top:auto;padding-top:5px}
+.cat-malla__acciones .btn{text-decoration:none}
+.cat-malla__fallo{margin:0;color:var(--bad);font-size:var(--fs-xs);line-height:1.4}
+.cat-malla__vacio{border:1px dashed var(--line2);border-radius:var(--r-md);padding:var(--sp-4);text-align:center;background:var(--sup2)}
+.cat-malla__vacio h3{margin:0 0 5px;font-size:var(--fs-md)}
+.cat-malla__vacio p{margin:0 0 var(--sp-3);color:var(--muted);font-size:var(--fs-sm);line-height:1.5}
+@media (max-width:980px){.cat-malla__barra{grid-template-columns:1fr 1fr}.cat-malla__campo--buscar{grid-column:1/-1}}
+@media (max-width:620px){.cat-malla__barra{grid-template-columns:1fr}.cat-malla__lista{grid-template-columns:1fr;max-height:50vh}}

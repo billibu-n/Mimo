@@ -1,6 +1,6 @@
 # Plan de correcciones estéticas — Mimo
 
-> **Estado:** Fase 2A en curso; E-01 hecha, suite 43/43. Sigue E-12 (D-09 provisional: la letra sigue en `rem`).
+> **Estado:** Fase 2A en curso; E-01 hecha, suite 44/44. Sigue E-12 (D-09 provisional: la letra sigue en `rem`).
 > **Base:** `t/beta-10`, creada desde `t/beta-9` (beta.9 publicada, con la fase 1 estética). Versión `1.2.0-beta.10`.
 > **Rama de trabajo:** `t/beta-10`; aquí siguen las fases 2A–5 y de aquí sale la próxima beta.
 > **Fuente de verdad:** este archivo. Si el chat se compacta o se pierde, se retoma por §0.
@@ -10,7 +10,7 @@
 
 1. `git log --oneline -5` y `git status --short`.
 2. Abre §4 y busca la primera fila con estado `en curso` o `pendiente`.
-3. Corre `python3 pruebas/correr-gates.py` (43/43 esperado) y `python3 pruebas/gate-estetica.py`.
+3. Corre `python3 pruebas/correr-gates.py` (44/44 esperado) y `python3 pruebas/gate-estetica.py`.
 4. Abre la ficha de esa unidad en §5. Su columna «Contexto mínimo» lista los archivos y el criterio.
 5. No re-abras la auditoría: los 22 hallazgos y su evidencia están en §3.
 6. Al terminar: actualiza estado, commit y bitácora en el mismo commit. No dejes una unidad a medias sin escribir «en curso» y el paso exacto.
@@ -23,7 +23,7 @@ Si hay una decisión sin responder, usa el default de §2 y márcala `provisiona
 
 **Cierre ejecutable:**
 
-- 43/43 gates en verde (41 base + `gate-estetica.py` + `gate-iconos.py`).
+- 44/44 gates en verde (41 base + `gate-estetica.py` + `gate-iconos.py` + `gate-malla-catalogo.py`).
 - `gate-estetica.py` en verde con sus asserts de tokens, contraste, grilla, controles y disposición.
 - 10 temas: texto normal ≥ 4,5:1; texto grande ≥ 3:1; elementos gráficos ≥ 3:1. El badge de información ≥ 4,5:1.
 - 1440, 411 y 140 % de letra: sin desborde horizontal y sin etiquetas cortadas en las 9 secciones.
@@ -431,11 +431,11 @@ Cada ficha es autosuficiente: con esto y §3 se puede ejecutar sin el chat.
 | `disposicion` | 1440/411/140: desborde y recortes en 9 secciones | E-02, E-21, E-22 |
 | `semantica` | KPI vs columna, arco del anillo, estados y clases | E-17, E-18, E-12, E-13 |
 
-Regla: el gate **no** se pone rojo por una unidad que aún no se hace. E-00 crea los cuatro bloques que ya pasan; E-25 agrega `grilla`, E-26 agrega `controles`. Cada unidad agrega su assert al mismo tiempo que su cambio; así el suite queda 43/43 en todo momento y el gate solo contiene lo ya prometido.
+Regla: el gate **no** se pone rojo por una unidad que aún no se hace. E-00 crea los cuatro bloques que ya pasan; E-25 agrega `grilla`, E-26 agrega `controles`. Cada unidad agrega su assert al mismo tiempo que su cambio; así el suite queda 44/44 en todo momento y el gate solo contiene lo ya prometido.
 
 ## 7. Definición de hecho global
 
-- [ ] 43/43 gates.
+- [ ] 44/44 gates.
 - [ ] `gate-estetica` verde en `tokens`, `grilla`, `controles`, `contraste`, `disposicion`, `semantica`.
 - [ ] 10 temas: texto 4,5:1; grande 3:1; gráficos 3:1; badge q 4,5:1.
 - [ ] 1440/411/140 sin desborde ni recorte en las 9 secciones.
@@ -480,6 +480,7 @@ Regla: el gate **no** se pone rojo por una unidad que aún no se hace. E-00 crea
 | 2026-11-24 | T-04 | T-04 | `gate-iconos.py` (43.º gate): packs nativo/KDE, cambio de pack, importación de carpeta, persistencia, fallback, uso en ramo y meta, y color RGB/paleta. `docs/ICONOS.md`, `docs/ESQUEMA.md`, `CREDITOS.md`. |
 | 2026-11-24 | T-05 | T-05 | Icono de la barra en Wayland: el `app_id` real es `mimo` y el paquete solo instalaba `Mimo.desktop`; se agrega `mimo.desktop` oculto (`NoDisplay=true`, `Icon=mimo`) al RPM, DEB y Arch. `gate-arquitectura` lo mide. |
 | 2026-11-30 | — | — | Rama `t/beta-10` creada desde `t/beta-9` (beta.9 publicada + fase 1 estética). Versión a `1.2.0-beta.10` en app, esquema, tutorial, Tauri, metainfo y los cinco gates que la fijan; el sondeo de Tauri abre Ajustes con el engranaje, no con la pestaña. Sigue E-12. |
+| 2026-11-30 | — | — | Catálogo `mallas-mimo`: repo público con 5 mallas (UChile Civil Mecánica, UChile Computación, UChile Psicología, UdeC y USACH), JSON/CSV/XLSX, índice y sitio en GitHub Pages. Mimo lo abre desde Malla → Catálogo, filtra por universidad/carrera, ordena e importa; sin red muestra vacío y Reintentar. `gate-malla-catalogo` (44.º). |
 | 2026-11-30 | — | — | Tareas: «Sin fecha» y «Más adelante» en dos bloques; el segundo reúne lo posterior al domingo en orden cronológico. La ventana de tarea marca Hoy/Mañana/Sin fecha con tilde y `aria-pressed`, y agrupa horario, organización, repetición y nota en cuatro paneles plegables. `gate-tareas-tablero` y `gate-tareas-modal`. |
 | 2026-11-24 | — | 4a1ee90 | Publicación **v1.2.0-beta.9 solo Fedora x86_64**: RPM `Mimo-1.2.0-beta.9-1.x86_64.rpm`, firma del actualizador, `beta.json`, `LEEME`, `LICENSE`, `tutorial.json` y `SHA256SUMS`. Suite 43/43. Sin DEB, Arch ni Windows; esas plataformas siguen en beta.8. RPM sin firma GPG local. |
 

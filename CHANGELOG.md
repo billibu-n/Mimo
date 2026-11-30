@@ -1,5 +1,21 @@
 # Cambios
 
+## 1.2.0-beta.10 — en curso
+
+### Malla
+
+- **Catálogo de mallas**: Malla → Catálogo abre el índice publicado en
+  <https://billibu-n.github.io/mallas-mimo/catalogo/indice.json>. Lista las mallas,
+  filtra por universidad y carrera, ordena por carrera, cursos, semestres o año, y
+  descarga cada plan en JSON, CSV o Excel.
+- **Importar desde el catálogo** descarga el JSON, lo adapta a `mimo.malla` y reemplaza
+  la malla actual después de confirmar y guardar el respaldo previo, igual que la
+  importación desde archivo. La carrera, la universidad y la procedencia viajan con la malla.
+- **Sin red no se rompe**: si el catálogo no responde, la ventana muestra un estado vacío
+  con el motivo y **Reintentar**; la malla que ya tengas queda intacta.
+- El catálogo vive en un repositorio aparte, `billibu-n/mallas-mimo`, con datos CC BY 4.0
+  y código MIT. Incluye la malla 2021 de Ingeniería Civil Mecánica aportada por el dueño.
+
 ## 1.2.0-beta.9 — 2026-11-24
 
 ### Tareas

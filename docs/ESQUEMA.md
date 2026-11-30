@@ -243,6 +243,9 @@ el código y no se repiten aquí.
 - Los pesos de categorías se guardan en escala 0–100. La migración vieja convierte 0,1 / 0,75 /
   0,15 a 10 / 75 / 15.
 - Los campos desconocidos de un curso o de una calificación se conservan.
+- Un curso importado desde el catálogo `mallas-cl/catalogo` puede traer
+  `catalogo: {"id": "...", "codigo": "...", "fuente": "..."}`. Es un campo desconocido
+  para el lector de Mimo, así que se conserva tal cual y vuelve a salir al exportar.
 
 ## 4. Respaldo
 

@@ -3379,22 +3379,65 @@
     } catch (e) { return Promise.resolve(false); }
   }
 
+  async function aplicarMallaImportada(doc, etiqueta) {
+    try {
+      var r = window.MimoEsquema ? MimoEsquema.importar(doc, estado) : null;
+      if (!r || !r.estado.cursos || !r.estado.cursos.length) {
+        aviso(L("La malla no trae cursos.", "The plan has no courses.", "该规划没有课程。"));
+        return false;
+      }
+      var cuantos = r.estado.cursos.length;
+      var actual = estado.cursos.length;
+      var deQuien = etiqueta
+        ? L("“" + etiqueta + "” ", "\u201c" + etiqueta + "\u201d ", "“" + etiqueta + "” ")
+        : L("la nueva malla ", "the new plan ", "新规划 ");
+      if (actual && !window.confirm(L("¿Reemplazar la malla actual (" + actual + " ramos) por " + deQuien + "(" + cuantos + " ramos)?",
+        "Replace the current plan (" + actual + " courses) with " + deQuien + "(" + cuantos + " courses)?",
+        "用 " + deQuien + "（" + cuantos + " 门课程）替换当前规划（" + actual + " 门）？"))) return false;
+      if (!(await respaldarAntesDeImportar())) return false;
+      var nuevo = Object.assign({}, estado, {
+        cursos: r.estado.cursos,
+        califs: r.estado.califs || {},
+        carrera: r.estado.carrera || estado.carrera
+      });
+      if (doc.extensiones && doc.extensiones.catalogo) nuevo.catalogo = doc.extensiones.catalogo;
+      reemplazarEstado(nuevo);
+      aviso(L("Malla importada: ", "Degree plan imported: ", "课程规划已导入：") + cuantos +
+        L(" ramos y ", " courses and ", " 门课程和 ") + Object.keys(estado.califs || {}).length +
+        L(" calificaciones.", " grade records.", " 条成绩记录。"));
+      return true;
+    } catch (e) {
+      aviso(L("No se pudo importar la malla.", "The plan could not be imported.", "无法导入规划。"));
+      return false;
+    }
+  }
+
   function importarMalla(file) {
     var lector = new FileReader();
     lector.onload = async function () {
       try {
         var x = JSON.parse(lector.result);
-        var r = window.MimoEsquema ? MimoEsquema.importar(x, estado) : null;
-        if (!r || !r.estado.cursos) { aviso(L("El archivo no trae cursos de malla.", "The file has no degree-plan courses.", "文件中没有课程规划。")); return; }
-        if (estado.cursos.length && !window.confirm(L("¿Reemplazar la malla actual (" + estado.cursos.length + " ramos) por " + r.estado.cursos.length + "?", "Replace the current plan (" + estado.cursos.length + " courses) with " + r.estado.cursos.length + "?", "用 " + r.estado.cursos.length + " 门课程替换当前规划（" + estado.cursos.length + " 门）？"))) return;
-        if (!(await respaldarAntesDeImportar())) return;
-        var nuevo = Object.assign({}, estado, { cursos: r.estado.cursos, califs: r.estado.califs || {} });
-        reemplazarEstado(nuevo);
-        aviso(L("Malla importada: ", "Degree plan imported: ", "课程规划已导入：") + estado.cursos.length + L(" ramos y ", " courses and ", " 门课程和 ") + Object.keys(estado.califs || {}).length + L(" calificaciones.", " grade records.", " 条成绩记录。"));
+        await aplicarMallaImportada(x, "");
       } catch (e) { aviso(L("No se pudo leer la malla.", "The plan could not be read.", "无法读取规划。")); }
     };
     lector.readAsText(file);
   }
+
+  function abrirCatalogoMalla() {
+    if (!window.MimoCatalogoMalla) {
+      aviso(L("El catálogo no está disponible.", "The catalog is not available.", "目录不可用。"));
+      return;
+    }
+    MimoCatalogoMalla.abrir({
+      L: L,
+      alImportar: function (doc, original) {
+        var etiqueta = original && original.nombre ? original.nombre : "";
+        if (original && original.universidad && original.universidad.nombre) etiqueta += " · " + original.universidad.nombre;
+        return aplicarMallaImportada(doc, etiqueta);
+      }
+    });
+  }
+
   function exportarMalla() {
     normalizarCursos();
     var doc = window.MimoEsquema ? MimoEsquema.exportarMalla(estado) : { v: 1, tipo: "mimo-malla", cursos: estado.cursos };
@@ -6111,6 +6154,8 @@
   function bindMalla() {
     $("#btn-nuevo-ramo").addEventListener("click", function () { abrirFormularioRamo(null); });
     $("#malla-crear").addEventListener("click", function () { abrirFormularioRamo(null); });
+    $("#btn-catalogo-malla").addEventListener("click", abrirCatalogoMalla);
+    $("#malla-catalogo-vacio").addEventListener("click", abrirCatalogoMalla);
     $("#btn-importar-malla").addEventListener("click", function () { $("#archivo-malla").click(); });
     $("#malla-importar-vacio").addEventListener("click", function () { $("#archivo-malla").click(); });
     $("#btn-exportar-malla").addEventListener("click", exportarMalla);

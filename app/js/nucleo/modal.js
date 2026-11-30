@@ -126,6 +126,7 @@
     caja.classList.toggle("modal-editor-caja--ancho", conf.ancho === "ancho");
     btnGuardar.textContent = conf.guardar || TEXTOS.guardar;
     btnCancelar.textContent = conf.cancelar || TEXTOS.cancelar;
+    btnCancelar.hidden = conf.cancelar === false;
     btnBorrar.hidden = !conf.borrar;
     if (conf.borrar) btnBorrar.textContent = conf.borrar.texto || TEXTOS.borrar;
     btnX.setAttribute("title", TEXTOS.cerrar);
