@@ -216,6 +216,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Comprobar el tarball del tag
+        run: curl -fsSL -o /dev/null "https://github.com/billibu-n/Mimo/archive/refs/tags/${GITHUB_REF_NAME}.tar.gz"
+
       - name: Construir paquete en Arch
         run: |
           docker run --rm \
