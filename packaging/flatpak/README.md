@@ -15,6 +15,16 @@ distribución se acuerda.
 
 ## Construir en local
 
+Antes hace falta `flatpak-builder` y el componedor de AppStream, que en algunas
+distribuciones viene aparte:
+
+```bash
+# Fedora
+sudo dnf install flatpak-builder appstream-compose
+# Debian / Ubuntu
+sudo apt install flatpak-builder appstream appstream-compose
+```
+
 ```bash
 flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
 flatpak install --user -y flathub \

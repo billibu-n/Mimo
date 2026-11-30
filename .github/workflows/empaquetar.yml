@@ -141,7 +141,9 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y flatpak flatpak-builder
+          # appstream-compose: flatpak-builder compone el AppStream al exportar
+          # y en Ubuntu viene en un paquete aparte.
+          sudo apt-get install -y flatpak flatpak-builder appstream appstream-compose
           flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
           flatpak install --user -y --noninteractive flathub \
             org.gnome.Platform//49 \
