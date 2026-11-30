@@ -182,7 +182,7 @@ def main() -> int:
             page.wait_for_timeout(150)
             page.locator(".ramo-card").first.click(button="right")
             page.wait_for_timeout(120)
-            exigir("Borrar ramo" in page.locator("#menu-ctx").inner_text(),
+            exigir("Quitar de la malla" in page.locator("#menu-ctx").inner_text(),
                    f"clic derecho: Malla — {page.locator('#menu-ctx').inner_text()[:40]}", fallas)
             page.keyboard.press("Escape")
             page.locator('#tabs [data-ir="calendario"]').click()

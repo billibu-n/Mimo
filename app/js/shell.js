@@ -280,7 +280,7 @@
       alarmas: [], estudio: { metaSemanal: 10, metasRamo: {}, metasSemana: {} }, splitSeccion: "tareas",
       prefs: { inicioSemana: "lunes", hora: "24", panelAncho: "320", navPos: "arriba", idioma: "es", escala: "100", notificaciones: true, navPlegada: false, navOculta: false,
         temaClaro: "clasico", temaOscuro: "deepsea", fuente: "clasica", fuenteNombre: "", ordenTabs: [], catalogoOrigen: "todos", catalogoTag: "" },
-      plegables: {},
+      plegables: {}, mallaOriginal: null,
       progreso: { v: 1, categorias: [], metas: [], registros: [] },
       iconos: { v: 1, activo: "nativo", packs: [] },
       notaSel: null, tareaSel: null, eventoSel: null, ramoSel: null, califSel: null, tiempoHijos: HIJOS.map(function (x) { return x[0]; })
@@ -305,6 +305,7 @@
           if (!d.califs || typeof d.califs !== "object") d.califs = {};
           if (!d.carrera || typeof d.carrera !== "object") d.carrera = { titulo: "", universidad: "", pais: "" };
           ["titulo", "universidad", "pais"].forEach(function (k) { if (typeof d.carrera[k] !== "string") d.carrera[k] = ""; });
+          if (d.mallaOriginal && (typeof d.mallaOriginal !== "object" || !Array.isArray(d.mallaOriginal.cursos))) d.mallaOriginal = null;
           if (!d.pomo || typeof d.pomo !== "object") d.pomo = { trabajo: 25, corto: 5, largo: 15, cada: 4, fase: "trabajo", trabajos: 0 };
           if (!Array.isArray(d.alarmas)) d.alarmas = [];
           if (!d.estudio || typeof d.estudio !== "object") d.estudio = { metaSemanal: 10, metasRamo: {}, metasSemana: {} };
@@ -821,11 +822,33 @@
           guardar(); pintarMalla(); pintarPanel();
           abrirPanel();
         } },
-        { accion: "ramo-editar", texto: "Editar", run: function () { abrirFormularioRamo(r); } },
+        { accion: "ramo-renombrar", texto: L("Renombrar", "Rename", "重命名"), run: function () { renombrarRamoMalla(r.codigo); } },
+        { accion: "ramo-mover", texto: L("Mover a nivel…", "Move to level…", "移动到层级…"), run: function () { abrirMoverRamoMalla(r.codigo); } },
+        { accion: "ramo-desarmar", texto: r.tipo === "grupo" ? L("Desagrupar", "Ungroup", "取消合并") : L("Desarmar en ramos…", "Split into courses…", "拆分为课程…"), run: function () { abrirDesarmarRamoMalla(r.codigo); } },
+        { accion: "ramo-unir", texto: L("Unir con seleccionados", "Merge with selected", "与所选合并"), run: function () {
+          mallaSeleccion[r.codigo] = 1;
+          if (!mallaEdicion) { mallaEdicion = true; }
+          pintarMalla();
+          unirSeleccionMalla();
+        } },
+        { sep: true },
+        { accion: "ramo-editar", texto: L("Editar datos", "Edit details", "编辑信息"), run: function () { abrirFormularioRamo(r); } },
         { accion: "ramo-estado", texto: r.cerrado ? L("Reabrir", "Reopen", "重新打开") : L("Cerrar curso", "Close course", "关闭课程"), run: function () { alternarRamo(r.codigo); } },
         { sep: true },
-        { accion: "ramo-borrar", texto: L("Borrar ramo", "Delete course", "删除课程"), peligro: true, run: function () { borrarRamo(r.codigo); } }
+        { accion: "ramo-quitar", texto: L("Quitar de la malla", "Remove from plan", "从规划中移除"), peligro: true, run: function () { eliminarRamoMalla(r.codigo); } }
       ] };
+    }
+
+    var lEl = el.closest(".malla-col");
+    if (lEl) {
+      var nivel = Number(lEl.getAttribute("data-nivel"));
+      if (nivel) {
+        return { titulo: etiquetaNivel(nivel), items: [
+          { accion: "nivel-nuevo", texto: L("Nuevo ramo en este nivel", "New course in this level", "在此层级新建课程"), run: function () { nuevoRamoEnNivel(nivel); } },
+          { accion: "nivel-mover", texto: L("Mover todos a otro nivel…", "Move all to another level…", "全部移到其他层级…"), run: function () { abrirMoverNivelMalla(nivel); } },
+          { accion: "nivel-ordenar", texto: L("Ordenar por código", "Sort by code", "按代码排序"), run: function () { ordenarNivelMalla(nivel); } }
+        ] };
+      }
     }
 
     var nEl = el.closest("[data-nota]");
@@ -957,8 +980,15 @@
       }
       if (zona === "malla") {
         return { titulo: L("Malla", "Degree plan", "课程规划"), items: [
+          { accion: "malla-editar", texto: mallaEdicion ? L("Salir de edición", "Exit edit mode", "退出编辑") : L("Editar malla", "Edit plan", "编辑规划"), run: toggleEdicionMalla },
+          { accion: "malla-deshacer", texto: L("Deshacer", "Undo", "撤销"), run: deshacer },
+          { accion: "malla-rehacer", texto: L("Rehacer", "Redo", "重做"), run: rehacer },
+          { accion: "malla-reset", texto: L("Volver al orden original", "Restore original order", "恢复原始顺序"), run: resetMallaOriginal },
+          { sep: true },
           { accion: "zona-ramo", texto: L("Nuevo ramo", "New course", "新建课程"), run: function () { abrirFormularioRamo(null); } },
-          { accion: "zona-importar-malla", texto: L("Importar malla", "Import plan", "导入规划"), run: function () { $("#archivo-malla").click(); } }
+          { accion: "zona-importar-malla", texto: L("Importar malla", "Import plan", "导入规划"), run: function () { $("#archivo-malla").click(); } },
+          { sep: true },
+          { accion: "malla-eliminar", texto: L("Eliminar malla completa", "Delete whole plan", "删除整个规划"), peligro: true, run: eliminarMallaCompleta }
         ] };
       }
       if (zona === "calificaciones") {
@@ -2701,6 +2731,7 @@
 
   /* ---- U4a: Malla de cursos, niveles, prerrequisitos y créditos ---- */
   var formRamoId = null, mallaBusqueda = "", mallaFiltro = "todos", mallaRapido = false;
+  var mallaEdicion = false, mallaSeleccion = {}, mallaDrag = null;
 
   function normalizarCursos() {
     if (window.MimoDominioCursos) {
@@ -2838,6 +2869,7 @@
       (aprob ? " · " + Math.round(aprob) + esc(L(" % de aprobación", "% approval", "% 通过率")) : "") + "</p></div>" +
       '<div class="fila"><button class="btn btn--chico" type="button" data-malla-editar="' + esc(c.codigo) + '">' + esc(L("Editar", "Edit", "编辑")) + '</button>' +
       '<button class="btn btn--chico" type="button" data-malla-identidad="' + esc(c.codigo) + '">' + esc(t("ident.abrir")) + '</button>' +
+      (mallaEdicion ? '<button class="btn btn--chico peligro" type="button" data-malla-quitar="' + esc(c.codigo) + '">' + esc(L("Quitar ramo", "Remove course", "移除课程")) + '</button>' : '') +
       '<button class="btn btn--chico" type="button" data-malla-limpiar>' + esc(L("Quitar selección", "Clear selection", "清除选择")) + '</button></div></div>' +
       '<div class="malla-chips"><div><b>' + esc(L("Antes necesitas", "You need first", "先修要求")) + '</b>' +
       (antes.length ? antes.map(function (x) { return chipRamo(x.cod, x.txt); }).join("") : '<span class="muted">' + esc(L("Sin prerrequisitos.", "No prerequisites.", "没有先修要求。")) + '</span>') +
@@ -2855,6 +2887,341 @@
       casa.textContent = partes.length ? partes.join(" · ") : L("Agrega la universidad y el país.", "Add your university and country.", "添加你的大学和国家。");
     }
   }
+  /* ---- edición manual de la malla: orden, agrupación, historial ---- */
+  function mallaVisibles() {
+    return (estado.cursos || []).filter(function (c) { return c.enMalla !== false; });
+  }
+  function mallaNivelMax() {
+    var max = 12;
+    (estado.cursos || []).forEach(function (c) { max = Math.max(max, parseInt(c.nivel, 10) || 1); });
+    return max;
+  }
+  function mallaOrdenDe(c, i) {
+    var n = Number(c.orden);
+    return isFinite(n) ? n : 100000 + i;
+  }
+  function mallaListaNivel(nivel, excepto) {
+    return mallaVisibles().filter(function (c) {
+      return Number(c.nivel) === Number(nivel) && c.codigo !== excepto;
+    }).map(function (c, i) { return { c: c, i: i }; })
+      .sort(function (a, b) { return (mallaOrdenDe(a.c, a.i) - mallaOrdenDe(b.c, b.i)) || (a.c.codigo < b.c.codigo ? -1 : 1); })
+      .map(function (x) { return x.c; });
+  }
+  function mallaCodigoLibre(base) {
+    var cod = String(base || "GRP").toUpperCase(), n = 1, usado = {};
+    (estado.cursos || []).forEach(function (c) { usado[c.codigo] = 1; });
+    var out = cod;
+    while (usado[out]) { n++; out = cod + "-" + n; }
+    return out;
+  }
+  function mallaGuardarOriginal() {
+    if (estado.mallaOriginal) return;
+    estado.mallaOriginal = {
+      v: 1,
+      cursos: JSON.parse(JSON.stringify(estado.cursos || [])),
+      carrera: JSON.parse(JSON.stringify(estado.carrera || {}))
+    };
+  }
+  function mallaCommit(fn) {
+    mallaGuardarOriginal();
+    apuntarHistorial(JSON.stringify(estado));
+    fn();
+    normalizarCursos();
+    guardar();
+    flushHistorial();
+    mallaSeleccion = {};
+    pintarMalla();
+    pintarCalificaciones();
+    pintarPanel();
+  }
+  function moverRamoMalla(cod, nivel, indice) {
+    var c = ramoPorCodigo(cod); if (!c) return;
+    var destinoNivel = Math.max(1, parseInt(nivel, 10) || c.nivel);
+    var viejoNivel = Number(c.nivel) || 1;
+    var viejos = mallaListaNivel(viejoNivel, cod);
+    var destino = viejoNivel === destinoNivel ? viejos.slice() : mallaListaNivel(destinoNivel, cod);
+    var idx = Math.max(0, Math.min(Number(indice) || 0, destino.length));
+    if (viejoNivel === destinoNivel) {
+      var actual = viejos.indexOf(c);
+      if (actual === idx || (actual === -1 && idx === viejos.length)) return;
+    }
+    mallaCommit(function () {
+      c.nivel = destinoNivel;
+      destino.splice(idx, 0, c);
+      destino.forEach(function (x, i) { x.orden = i; });
+      if (viejoNivel !== destinoNivel) viejos.forEach(function (x, i) { x.orden = i; });
+      estado.ramoSel = cod;
+    });
+  }
+  function moverNivelMalla(origen, destino) {
+    origen = parseInt(origen, 10); destino = parseInt(destino, 10);
+    if (!origen || !destino || origen === destino) return;
+    var mover = mallaListaNivel(origen);
+    if (!mover.length) return;
+    var restantes = mallaListaNivel(destino);
+    mallaCommit(function () {
+      mover.forEach(function (c, i) {
+        c.nivel = destino;
+        c.orden = restantes.length + i;
+      });
+      mallaListaNivel(origen).forEach(function (x, i) { x.orden = i; });
+      mallaListaNivel(destino).forEach(function (x, i) { x.orden = i; });
+    });
+  }
+  function renombrarRamoMalla(cod) {
+    var c = ramoPorCodigo(cod); if (!c) return;
+    MimoModal.abrir({
+      id: "malla-renombrar",
+      titulo: L("Renombrar ramo", "Rename course", "重命名课程"),
+      sub: L("El código no cambia: así se conservan notas, sesiones y vínculos.", "The code does not change, so grades, sessions and links stay.", "代码不变，成绩、时段和关联都会保留。"),
+      campos: [{ id: "malla-nombre", etiqueta: L("Nombre", "Name", "名称"), valor: c.nombre, ph: L("Nombre del ramo", "Course name", "课程名称") }],
+      guardar: L("Guardar", "Save", "保存"),
+      onGuardar: function () {
+        var v = String($("#malla-nombre").value || "").trim();
+        if (!v) { aviso(L("El nombre no puede quedar vacío.", "The name cannot be empty.", "名称不能为空。")); return false; }
+        mallaCommit(function () { c.nombre = v; notificarCurso(c); });
+        return true;
+      }
+    });
+  }
+  function abrirMoverRamoMalla(cod) {
+    var c = ramoPorCodigo(cod); if (!c) return;
+    MimoModal.abrir({
+      id: "malla-mover",
+      titulo: L("Mover ramo", "Move course", "移动课程"),
+      sub: L("Elige el nivel. El ramo queda al final de ese nivel; también puedes arrastrarlo.", "Choose the level. The course goes to the end of that level; you can also drag it.", "选择层级。课程会放在该层级末尾，也可以拖动。"),
+      campos: [{ id: "malla-nivel", etiqueta: L("Nivel", "Level", "层级"), tipo: "number", min: 1, max: mallaNivelMax() + 2, paso: 1, valor: c.nivel }],
+      guardar: L("Mover", "Move", "移动"),
+      onGuardar: function () {
+        var n = parseInt($("#malla-nivel").value, 10);
+        if (!isFinite(n) || n < 1) { aviso(L("Nivel inválido.", "Invalid level.", "层级无效。")); return false; }
+        moverRamoMalla(c.codigo, n, 9999);
+        return true;
+      }
+    });
+  }
+  function abrirMoverNivelMalla(origen) {
+    MimoModal.abrir({
+      id: "malla-mover-nivel",
+      titulo: L("Mover todos los ramos del nivel " + origen, "Move every course in level " + origen, "移动层级 " + origen + " 的全部课程"),
+      sub: L("Los ramos se agregan al final del nivel de destino.", "Courses are appended at the end of the target level.", "课程会添加到目标层级末尾。"),
+      campos: [{ id: "malla-nivel-destino", etiqueta: L("Nivel de destino", "Target level", "目标层级"), tipo: "number", min: 1, max: mallaNivelMax() + 2, paso: 1, valor: origen }],
+      guardar: L("Mover", "Move", "移动"),
+      onGuardar: function () {
+        var n = parseInt($("#malla-nivel-destino").value, 10);
+        if (!isFinite(n) || n < 1 || n === Number(origen)) { aviso(L("Elige otro nivel.", "Choose another level.", "请选择其他层级。")); return false; }
+        moverNivelMalla(origen, n);
+        return true;
+      }
+    });
+  }
+  function abrirDesarmarRamoMalla(cod) {
+    var c = ramoPorCodigo(cod); if (!c) return;
+    if (c.tipo === "grupo" && c.grupo && c.grupo.length) { desagruparRamoMalla(cod); return; }
+    MimoModal.abrir({
+      id: "malla-desarmar",
+      titulo: L("Desarmar ramo", "Split course", "拆分课程"),
+      sub: L("Separa el ramo en partes. La primera conserva el código y sus notas; las demás nacen sin notas.", "Split the course into parts. The first keeps the code and its grades; the rest start empty.", "将课程拆成多部分。第一部分保留代码和成绩，其余为空。"),
+      campos: [{ id: "malla-partes", etiqueta: L("¿En cuántos ramos?", "Into how many courses?", "拆成几门课程？"), tipo: "number", min: 2, max: 8, paso: 1, valor: 3 }],
+      guardar: L("Desarmar", "Split", "拆分"),
+      onGuardar: function () {
+        var n = parseInt($("#malla-partes").value, 10);
+        if (!isFinite(n) || n < 2 || n > 8) { aviso(L("Elige entre 2 y 8 partes.", "Choose between 2 and 8 parts.", "请选择 2 到 8 部分。")); return false; }
+        mallaCommit(function () {
+          var total = Math.max(0, Number(c.creditos) || 0);
+          var base = Math.floor(total / n), resto = total % n;
+          var nivel = Number(c.nivel) || 1;
+          var orden = Number(c.orden) || 0;
+          var nombre = c.nombre;
+          c.nombre = nombre + " (1/" + n + ")";
+          c.creditos = base + (resto > 0 ? 1 : 0);
+          c.orden = orden;
+          for (var i = 2; i <= n; i++) {
+            var parte = {
+              codigo: mallaCodigoLibre(c.codigo + "-" + i),
+              nombre: nombre + " (" + i + "/" + n + ")",
+              creditos: base + (i <= resto ? 1 : 0),
+              nivel: nivel, orden: orden + i - 1, requisitos: [], requisitos_o: [],
+              tipo: c.tipo === "grupo" ? "obligatorio" : c.tipo, enMalla: true,
+              cerrado: false, aprobado: false, enCurso: false
+            };
+            if (c.color) parte.color = c.color;
+            if (c.icono) parte.icono = c.icono;
+            estado.cursos.push(parte);
+            notificarCurso(parte);
+          }
+          mallaListaNivel(nivel).forEach(function (x, i) { x.orden = i; });
+          notificarCurso(c);
+        });
+        return true;
+      }
+    });
+  }
+  function unirSeleccionMalla() {
+    var codigos = Object.keys(mallaSeleccion).filter(function (cod) {
+      var c = ramoPorCodigo(cod); return c && c.enMalla !== false;
+    });
+    if (codigos.length < 2) { aviso(L("Marca al menos dos ramos para unir.", "Check at least two courses to merge.", "请至少勾选两门课程再合并。")); return; }
+    var hijos = [];
+    codigos.forEach(function (cod) {
+      var c = ramoPorCodigo(cod); if (!c) return;
+      if (c.tipo === "grupo" && c.grupo && c.grupo.length) hijos = hijos.concat(c.grupo);
+      else hijos.push(cod);
+    });
+    hijos = hijos.filter(function (x, i) { return hijos.indexOf(x) === i; });
+    if (hijos.length < 2) { aviso(L("No hay suficientes ramos para unir.", "There are not enough courses to merge.", "没有足够的课程可合并。")); return; }
+    var nombres = hijos.map(function (cod) { var c = ramoPorCodigo(cod); return c ? c.nombre : cod; });
+    var porDefecto = L("Grupo: ", "Group: ", "组：") + nombres.slice(0, 3).join(" + ") + (nombres.length > 3 ? " +…" : "");
+    MimoModal.abrir({
+      id: "malla-unir",
+      titulo: L("Unir ramos", "Merge courses", "合并课程"),
+      sub: L("Los ramos elegidos se ocultan dentro de un ramo grupo. Sus notas se conservan y puedes desagrupar.", "The chosen courses are hidden inside a group course. Their grades are kept and you can ungroup.", "所选课程会隐藏在一个组课程中。成绩保留，也可以取消合并。"),
+      campos: [{ id: "malla-grupo-nombre", etiqueta: L("Nombre del grupo", "Group name", "组名称"), valor: porDefecto }],
+      guardar: L("Unir", "Merge", "合并"),
+      onGuardar: function () {
+        var nombre = String($("#malla-grupo-nombre").value || "").trim() || porDefecto;
+        var nivel = Math.min.apply(null, hijos.map(function (cod) { var c = ramoPorCodigo(cod); return c ? Number(c.nivel) || 1 : 1; }));
+        var orden = Math.min.apply(null, hijos.map(function (cod) { var c = ramoPorCodigo(cod); return c ? Number(c.orden) || 0 : 0; }));
+        var creditos = hijos.reduce(function (n, cod) { var c = ramoPorCodigo(cod); return n + (c ? Number(c.creditos) || 0 : 0); }, 0);
+        var grupoCod = mallaCodigoLibre("GRP");
+        mallaCommit(function () {
+          hijos.forEach(function (cod) {
+            var c = ramoPorCodigo(cod); if (!c) return;
+            c._nivelAntes = Number(c.nivel) || 1;
+            c._ordenAntes = c.orden == null ? null : c.orden;
+            c.enMalla = false; c.grupoDe = grupoCod;
+          });
+          var g = {
+            codigo: grupoCod, nombre: nombre, creditos: creditos, nivel: nivel, orden: orden,
+            requisitos: [], requisitos_o: [], tipo: "grupo", grupo: hijos, enMalla: true,
+            cerrado: false, aprobado: false, enCurso: false
+          };
+          estado.cursos.push(g); notificarCurso(g);
+          estado.ramoSel = grupoCod;
+        });
+        return true;
+      }
+    });
+  }
+  function desagruparRamoMalla(cod) {
+    var c = ramoPorCodigo(cod); if (!c || c.tipo !== "grupo" || !c.grupo) return;
+    if (!window.confirm(L("¿Desagrupar \"" + c.nombre + "\" y volver a mostrar sus " + c.grupo.length + " ramos?", "Ungroup \"" + c.nombre + "\" and show its " + c.grupo.length + " courses again?", "取消合并“" + c.nombre + "”并重新显示其 " + c.grupo.length + " 门课程？"))) return;
+    mallaCommit(function () {
+      var nivel = Number(c.nivel) || 1;
+      var orden = Number(c.orden) || 0;
+      c.grupo.forEach(function (hcod, i) {
+        var h = ramoPorCodigo(hcod); if (!h) return;
+        h.enMalla = true;
+        h.nivel = h._nivelAntes == null ? nivel : h._nivelAntes;
+        h.orden = h._ordenAntes == null ? orden + i : h._ordenAntes;
+        delete h.grupoDe; delete h._nivelAntes; delete h._ordenAntes;
+      });
+      estado.cursos = estado.cursos.filter(function (x) { return x.codigo !== c.codigo; });
+      estado.ramoSel = null;
+    });
+  }
+  function eliminarRamoMalla(cod) {
+    var c = ramoPorCodigo(cod); if (!c) return;
+    if (!window.confirm(L("¿Quitar \"" + c.codigo + " — " + c.nombre + "\" de la malla? Sus notas y sesiones se conservan y puedes restaurarlo desde «Ramos quitados».", "Remove \"" + c.codigo + " — " + c.nombre + "\" from the plan? Its grades and sessions are kept; you can restore it from \"Removed courses\".", "从规划中移除“" + c.codigo + " — " + c.nombre + "”？成绩和时段会保留，可从“已移除课程”恢复。"))) return;
+    mallaCommit(function () {
+      c.enMalla = false; c.ocultoMalla = true;
+      if (estado.ramoSel === cod) estado.ramoSel = null;
+    });
+  }
+  function restaurarRamoMalla(cod) {
+    var c = ramoPorCodigo(cod); if (!c) return;
+    mallaCommit(function () {
+      c.enMalla = true; delete c.ocultoMalla; delete c.grupoDe;
+      estado.ramoSel = cod;
+    });
+  }
+  function eliminarMallaCompleta() {
+    var nom = (estado.carrera && estado.carrera.titulo) || L("esta malla", "this plan", "此规划");
+    if (!window.confirm(L("¿Eliminar \"" + nom + "\" completa? Se borran sus ramos y calificaciones.", "Delete \"" + nom + "\" completely? Its courses and grades will be erased.", "要完整删除“" + nom + "”吗？课程和成绩都会清除。"))) return;
+    if (!window.confirm(L("Última confirmación: se perderán los ramos y las calificaciones de esta malla. ¿Continuar?", "Last confirmation: the courses and grades of this plan will be lost. Continue?", "最后确认：此规划的课程和成绩将丢失。继续吗？"))) return;
+    mallaCommit(function () {
+      estado.cursos = []; estado.califs = {};
+      estado.carrera = { titulo: "", universidad: "", pais: "" };
+      estado.mallaOriginal = null; estado.ramoSel = null; estado.califSel = null;
+      califSel = null;
+    });
+  }
+  function resetMallaOriginal() {
+    if (!estado.mallaOriginal || !Array.isArray(estado.mallaOriginal.cursos)) {
+      aviso(L("Todavía no hay un orden original guardado.", "There is no original order saved yet.", "尚未保存原始顺序。")); return;
+    }
+    if (!window.confirm(L("¿Volver a la malla original? Se restaura el orden, los nombres y los ramos quitados; los ramos nuevos se conservan.", "Restore the original plan? Order, names and removed courses come back; new courses are kept.", "恢复原始规划？顺序、名称和被移除的课程会恢复，新课程保留。"))) return;
+    mallaCommit(function () {
+      var orig = JSON.parse(JSON.stringify(estado.mallaOriginal.cursos || []));
+      var codigos = {};
+      orig.forEach(function (c) { codigos[c.codigo] = 1; });
+      var extra = (estado.cursos || []).filter(function (c) { return !codigos[c.codigo] && c.tipo !== "grupo"; });
+      estado.cursos = orig.concat(extra);
+      if (estado.mallaOriginal.carrera) estado.carrera = JSON.parse(JSON.stringify(estado.mallaOriginal.carrera));
+      estado.ramoSel = null;
+    });
+  }
+  function ordenarNivelMalla(nivel) {
+    var lista = mallaListaNivel(nivel);
+    if (!lista.length) return;
+    mallaCommit(function () {
+      lista.slice().sort(function (a, b) { return a.codigo < b.codigo ? -1 : 1; }).forEach(function (c, i) { c.orden = i; });
+    });
+  }
+  function nuevoRamoEnNivel(nivel) {
+    abrirFormularioRamo(null, nivel);
+  }
+  function toggleEdicionMalla() {
+    mallaEdicion = !mallaEdicion;
+    mallaSeleccion = {};
+    mallaDrag = null;
+    if (mallaEdicion) {
+      mallaRapido = false;
+      mallaBusqueda = ""; mallaFiltro = "todos";
+      var buscar = $("#malla-buscar"), filtrar = $("#malla-filtro");
+      if (buscar) buscar.value = "";
+      if (filtrar) filtrar.value = "todos";
+    }
+    pintarMalla();
+    aviso(mallaEdicion
+      ? L("Edición activa: arrastra un ramo o usa clic derecho.", "Edit mode on: drag a course or right-click.", "编辑已开启：拖动课程或右键操作。")
+      : L("Edición desactivada. El orden queda guardado.", "Edit mode off. The order is saved.", "编辑已关闭。顺序已保存。"));
+  }
+
+  function pintarMallaEdicion() {
+    var barra = $("#malla-edicion"); if (barra) barra.hidden = !mallaEdicion;
+    var btn = $("#btn-editar-malla");
+    if (btn) {
+      btn.setAttribute("aria-pressed", mallaEdicion ? "true" : "false");
+      btn.textContent = mallaEdicion ? L("Salir de edición", "Exit edit mode", "退出编辑") : L("Editar malla", "Edit plan", "编辑规划");
+    }
+    var cajaOculta = $("#malla-ocultos");
+    if (cajaOculta && !mallaEdicion) cajaOculta.hidden = true;
+    var rapido = $("#malla-rapido");
+    if (rapido) { rapido.disabled = mallaEdicion; if (mallaEdicion) rapido.checked = false; }
+    if (!mallaEdicion) return;
+    var elegidos = Object.keys(mallaSeleccion).filter(function (cod) { var c = ramoPorCodigo(cod); return c && c.enMalla !== false; }).length;
+    var unir = $("#malla-unir");
+    if (unir) { unir.disabled = elegidos < 2; unir.textContent = L("Unir (" + elegidos + ")", "Merge (" + elegidos + ")", "合并（" + elegidos + "）"); }
+    var des = $("#malla-deshacer"), reh = $("#malla-rehacer");
+    if (des) des.disabled = historialPos <= 0;
+    if (reh) reh.disabled = historialPos >= historial.length - 1;
+    var reset = $("#malla-reset"); if (reset) reset.disabled = !estado.mallaOriginal;
+    var ocultos = (estado.cursos || []).filter(function (c) { return c.enMalla === false && c.ocultoMalla; });
+    var caja = $("#malla-ocultos"), lista = $("#malla-ocultos-lista"), cuenta = $("#malla-ocultos-cuenta");
+    if (caja) caja.hidden = !ocultos.length;
+    if (cuenta) cuenta.textContent = String(ocultos.length);
+    if (lista) {
+      lista.innerHTML = ocultos.map(function (c) {
+        return '<div class="malla-ocultos__item"><span>' + esc(c.codigo) + " — " + esc(c.nombre) + "</span>" +
+          '<button class="btn btn--chico" type="button" data-restaurar-ramo="' + esc(c.codigo) + '">' + esc(L("Restaurar", "Restore", "恢复")) + "</button></div>";
+      }).join("");
+      $$("#malla-ocultos-lista [data-restaurar-ramo]").forEach(function (b) {
+        b.addEventListener("click", function () { restaurarRamoMalla(b.getAttribute("data-restaurar-ramo")); });
+      });
+    }
+  }
+
   function pintarMalla() {
     var cols = $("#malla-cols"); if (!cols) return;
     normalizarCursos();
@@ -2891,6 +3258,7 @@
       cols.innerHTML = "";
       var svg0 = $("#malla-lineas"); if (svg0) svg0.innerHTML = "";
       if ($("#malla-tablero")) $("#malla-tablero").classList.remove("malla--sel");
+      pintarMallaEdicion();
       return;
     }
     if (vacio) vacio.hidden = true;
@@ -2898,7 +3266,10 @@
     if (detalle) detalle.hidden = false;
     if (estado.ramoSel && !ramoPorCodigo(estado.ramoSel)) estado.ramoSel = null;
     var tablero = $("#malla-tablero");
-    if (tablero) tablero.classList.toggle("malla--sel", !!estado.ramoSel);
+    if (tablero) {
+      tablero.classList.toggle("malla--sel", !!estado.ramoSel);
+      tablero.classList.toggle("malla--edicion", !!mallaEdicion);
+    }
     var vinculados = _mallaVinculos(estado.ramoSel);
     if ($("#malla-quitar-sel")) $("#malla-quitar-sel").hidden = !estado.ramoSel;
     if ($("#malla-pista")) $("#malla-pista").textContent = estado.ramoSel
@@ -2917,30 +3288,39 @@
       cols.innerHTML = '<p class="muted malla-sin">' + esc(L("Ningún ramo coincide con el filtro.", "No course matches the filter.", "没有课程符合筛选条件。")) + '</p>';
       var svg1 = $("#malla-lineas"); if (svg1) svg1.innerHTML = "";
       if (detalle) detalle.innerHTML = detalleMallaHTML();
+      pintarMallaEdicion();
       return;
     }
     var niveles = {};
     visibles.forEach(function (c) { (niveles[c.nivel] = niveles[c.nivel] || []).push(c); });
     cols.innerHTML = Object.keys(niveles).map(Number).sort(function (a, b) { return a - b; }).map(function (n) {
-      var lista = niveles[n].slice().sort(function (a, b) { return a.codigo < b.codigo ? -1 : 1; });
+      var lista = niveles[n].map(function (c, i) { return { c: c, i: i }; })
+        .sort(function (a, b) { return (mallaOrdenDe(a.c, a.i) - mallaOrdenDe(b.c, b.i)) || (a.c.codigo < b.c.codigo ? -1 : 1); })
+        .map(function (x) { return x.c; });
       var cr = lista.reduce(function (a, c) { return a + creditosDe(c); }, 0);
-      return '<section class="malla-col" data-nivel="' + n + '"><header class="malla-col__cab"><b>' + esc(etiquetaNivel(n)) +
+      return '<section class="malla-col" data-nivel="' + n + '"><header class="malla-col__cab" tabindex="0"><b>' + esc(etiquetaNivel(n)) +
         "</b><span>" + cr + " cr · " + lista.length + " " + esc(L("ramo", "course", "门课程")) + "</span></header>" +
         '<div class="malla-col__nodos">' + lista.map(function (c) {
           var e = estadoDeRamo(c), req = requisitosTexto(c), faltan = faltantesDe(c);
           var titulo = c.nombre + (req ? " · " + L("requiere ", "requires ", "需要 ") + req : "") + (faltan.length ? " · " + L("faltan: ", "missing: ", "缺少：") + faltan.join(", ") : "");
           var claseSel = estado.ramoSel ? (c.codigo === estado.ramoSel ? " sel" : (vinculados[c.codigo] ? " malla-card--vinculo" : " malla-card--apagada")) : "";
-          return '<button class="ramo-card ramo-card--' + e + claseSel + '" type="button" data-ramo="' + esc(c.codigo) + '" title="' + esc(titulo) + '">' +
+          var pick = mallaEdicion ? '<label class="ramo-check" title="' + esc(L("Seleccionar para unir", "Select to merge", "选择以合并")) +
+            '"><input type="checkbox" data-pick="' + esc(c.codigo) + '" aria-label="' + esc(L("Seleccionar ", "Select ", "选择 ") + c.codigo) + '"' +
+            (mallaSeleccion[c.codigo] ? " checked" : "") + "></label>" : "";
+          return '<div class="ramo-wrap" data-wrap="' + esc(c.codigo) + '">' + pick +
+            '<button class="ramo-card ramo-card--' + e + claseSel + '" type="button" data-ramo="' + esc(c.codigo) +
+            '" data-orden="' + esc(c.orden == null ? "" : c.orden) + '" draggable="' + (mallaEdicion ? "true" : "false") + '" title="' + esc(titulo) + '">' +
             '<span class="ramo-card__top"><b>' + marcaRamo(c) + esc(c.codigo) + '</b><span class="ramo-card__ico">' + iconoRamoHTML(c) + "</span></span>" +
             '<span class="ramo-card__nom">' + esc(c.nombre) + "</span>" +
             '<span class="ramo-card__meta">' + creditosDe(c) + " cr</span>" +
-            '<span class="ramo-card__est">' + esc(etiquetaEstado(e)) + "</span></button>";
+            '<span class="ramo-card__est">' + esc(etiquetaEstado(e)) + "</span></button></div>";
         }).join("") + "</div></section>";
     }).join("");
+    if (mallaEdicion) enlazarEdicionMalla();
     $$("#malla-cols [data-ramo]").forEach(function (b) {
       b.addEventListener("click", function () {
         var cod = b.getAttribute("data-ramo");
-        if (mallaRapido) { alternarRamo(cod); return; }
+        if (mallaRapido && !mallaEdicion) { alternarRamo(cod); return; }
         estado.ramoSel = estado.ramoSel === cod ? null : cod;
         estado.panel.malla = "detalle";
         guardar(); pintarMalla(); pintarPanel();
@@ -2960,7 +3340,67 @@
     if (idm) idm.addEventListener("click", function () { abrirIdentidadCalif(idm.getAttribute("data-malla-identidad")); });
     var limpiar = $("#malla-detalle [data-malla-limpiar]");
     if (limpiar) limpiar.addEventListener("click", limpiarSeleccionMalla);
+    var quitar = $("#malla-detalle [data-malla-quitar]");
+    if (quitar) quitar.addEventListener("click", function () { eliminarRamoMalla(quitar.getAttribute("data-malla-quitar")); });
+    pintarMallaEdicion();
     if (window.requestAnimationFrame) window.requestAnimationFrame(dibujarLineasMalla); else setTimeout(dibujarLineasMalla, 30);
+  }
+  function limpiarDropMalla() {
+    $$("#malla-cols .malla-col.drop").forEach(function (x) { x.classList.remove("drop"); });
+    $$("#malla-cols .drop-antes, #malla-cols .drop-despues").forEach(function (x) { x.classList.remove("drop-antes"); x.classList.remove("drop-despues"); });
+  }
+  function enlazarEdicionMalla() {
+    $$("#malla-cols [data-pick]").forEach(function (inp) {
+      inp.addEventListener("click", function (e) { e.stopPropagation(); });
+      inp.addEventListener("change", function (e) {
+        var cod = inp.getAttribute("data-pick");
+        if (e.target.checked) mallaSeleccion[cod] = 1; else delete mallaSeleccion[cod];
+        pintarMallaEdicion();
+      });
+    });
+    $$("#malla-cols [data-ramo]").forEach(function (b) {
+      b.addEventListener("dragstart", function (e) {
+        if (!mallaEdicion) return;
+        mallaDrag = b.getAttribute("data-ramo");
+        b.classList.add("drag");
+        if (e.dataTransfer) { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", mallaDrag); }
+      });
+      b.addEventListener("dragend", function () { mallaDrag = null; b.classList.remove("drag"); limpiarDropMalla(); });
+    });
+    $$("#malla-cols .malla-col").forEach(function (col) {
+      col.addEventListener("dragover", function (e) {
+        if (!mallaEdicion || !mallaDrag) return;
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+        limpiarDropMalla();
+        col.classList.add("drop");
+        var card = e.target.closest("[data-ramo]");
+        if (card && card.getAttribute("data-ramo") !== mallaDrag) {
+          var r = card.getBoundingClientRect();
+          card.classList.add(e.clientY > r.top + r.height / 2 ? "drop-despues" : "drop-antes");
+        }
+      });
+      col.addEventListener("dragleave", function (e) {
+        if (!col.contains(e.relatedTarget)) limpiarDropMalla();
+      });
+      col.addEventListener("drop", function (e) {
+        if (!mallaEdicion) return;
+        e.preventDefault();
+        var cod = mallaDrag || (e.dataTransfer && e.dataTransfer.getData("text/plain"));
+        mallaDrag = null;
+        limpiarDropMalla();
+        if (!cod) return;
+        var cards = Array.prototype.filter.call(col.querySelectorAll("[data-ramo]"), function (x) {
+          return x.getAttribute("data-ramo") !== cod;
+        });
+        var idx = cards.length, card = e.target.closest("[data-ramo]");
+        if (card && card.getAttribute("data-ramo") !== cod) {
+          var r = card.getBoundingClientRect();
+          idx = cards.indexOf(card) + (e.clientY > r.top + r.height / 2 ? 1 : 0);
+        }
+        moverRamoMalla(cod, Number(col.getAttribute("data-nivel")), idx);
+      });
+    });
   }
   function limpiarSeleccionMalla() {
     estado.ramoSel = null; guardar(); pintarMalla(); pintarPanel();
@@ -3257,6 +3697,16 @@
     marcarCierreCurso(c, res, nf);
   }
   function marcarCierreCurso(c, res, nf) {
+    /* Guarda el estado anterior para que un cierre accidental (modo rápido,
+       panel o Calificaciones) se pueda deshacer y devuelva el ramo exactamente
+       a como estaba: en curso, disponible o bloqueado. */
+    if (!c.cerrado) {
+      c.estadoAntes = {
+        cerrado: false, aprobado: false, resultado: "",
+        notaCierre: c.notaCierre == null ? null : c.notaCierre,
+        cerradoEn: String(c.cerradoEn || ""), enCurso: !!c.enCurso
+      };
+    }
     c.cerrado = true; c.aprobado = res === "aprobado"; c.resultado = res;
     c.notaCierre = nf === null ? null : Math.round(nf * 10) / 10;
     c.cerradoEn = selloLocal(); c.enCurso = false;
@@ -3268,15 +3718,24 @@
   }
   function reabrirCurso(cod) {
     var c = ramoPorCodigo(cod); if (!c || !c.cerrado) return;
-    if (!window.confirm(L("¿Reabrir \"" + c.codigo + " — " + c.nombre + "\"? Dejará de contar como " + (c.aprobado ? "aprobado" : "reprobado") + " y volverá a en curso.", "Reopen \"" + c.codigo + " — " + c.nombre + "\"? It will stop counting as " + (c.aprobado ? "passed" : "failed") + " and return to in progress.", "重新打开“" + c.codigo + " — " + c.nombre + "”？它将不再计为" + (c.aprobado ? "已通过" : "未通过") + "，并回到进行中。"))) return;
-    c.cerrado = false; c.aprobado = false; c.resultado = "";
-    c.notaCierre = null; c.cerradoEn = ""; c.enCurso = true;
+    if (!window.confirm(L("¿Reabrir \"" + c.codigo + " — " + c.nombre + "\"? Dejará de contar como " + (c.aprobado ? "aprobado" : "reprobado") + " y volverá a su estado anterior.", "Reopen \"" + c.codigo + " — " + c.nombre + "\"? It will stop counting as " + (c.aprobado ? "passed" : "failed") + " and return to its previous state.", "重新打开“" + c.codigo + " — " + c.nombre + "”？它将不再计为" + (c.aprobado ? "已通过" : "未通过") + "，并回到之前的状态。"))) return;
+    var antes = c.estadoAntes;
+    if (antes) {
+      c.cerrado = !!antes.cerrado; c.aprobado = !!antes.aprobado; c.resultado = String(antes.resultado || "");
+      c.notaCierre = antes.notaCierre == null ? null : antes.notaCierre;
+      c.cerradoEn = String(antes.cerradoEn || "");
+      c.enCurso = !!antes.enCurso && !c.cerrado;
+      delete c.estadoAntes;
+    } else {
+      c.cerrado = false; c.aprobado = false; c.resultado = "";
+      c.notaCierre = null; c.cerradoEn = ""; c.enCurso = true;
+    }
     notificarCurso(c);
-    califFiltro = "activos";
+    califFiltro = c.cerrado ? "historial" : (c.enCurso ? "activos" : "disponibles");
     guardar(); pintarMalla(); pintarCalificaciones(); pintarPanel();
     aviso(L("Curso reabierto. Sus notas siguen ahí.", "Course reopened. Its grades are still there.", "课程已重新打开。成绩仍然保留。"));
   }
-  function abrirFormularioRamo(c) {
+  function abrirFormularioRamo(c, nivelInicial) {
     normalizarCursos();
     formRamoId = c ? c.codigo : null;
     MimoModal.abrir({
@@ -3288,7 +3747,7 @@
         { id: "ramo-codigo", etiqueta: L("Código", "Code", "代码"), valor: c ? c.codigo : "", ph: L("Código (MA1001)", "Code (MA1001)", "代码（MA1001）") },
         { id: "ramo-nombre", etiqueta: L("Nombre", "Name", "名称"), valor: c ? c.nombre : "", ph: L("Nombre del ramo", "Course name", "课程名称") },
         { id: "ramo-creditos", etiqueta: L("Créditos", "Credits", "学分"), tipo: "number", min: 0, max: 40, paso: 1, valor: c ? c.creditos : 6 },
-        { id: "ramo-nivel", etiqueta: L("Nivel", "Level", "层级"), tipo: "number", min: 1, max: 99, paso: 1, valor: c ? c.nivel : 1 },
+        { id: "ramo-nivel", etiqueta: L("Nivel", "Level", "层级"), tipo: "number", min: 1, max: 99, paso: 1, valor: c ? c.nivel : (nivelInicial || 1) },
         { id: "ramo-color", etiqueta: L("Color", "Color", "颜色"), tipo: "color", valor: c ? colorDeRamo(c) : MimoIdentidad.colorAuto("nuevo") },
         { id: "ramo-requisitos", etiqueta: L("Requisitos", "Prerequisites", "先修要求"), valor: c ? (c.requisitos || []).join(", ") : "", ph: L("Requisitos: MA1001, FI2001", "Prerequisites: MA1001, FI2001", "先修：MA1001, FI2001") },
         { id: "ramo-aprobado", tipo: "check", etiqueta: L("Aprobado (cierra)", "Passed (closes)", "已通过（关闭）"), valor: !!(c && c.cerrado && c.aprobado) },
@@ -3401,6 +3860,7 @@
         carrera: r.estado.carrera || estado.carrera
       });
       if (doc.extensiones && doc.extensiones.catalogo) nuevo.catalogo = doc.extensiones.catalogo;
+      nuevo.mallaOriginal = { v: 1, cursos: JSON.parse(JSON.stringify(nuevo.cursos || [])), carrera: JSON.parse(JSON.stringify(nuevo.carrera || {})) };
       reemplazarEstado(nuevo);
       aviso(L("Malla importada: ", "Degree plan imported: ", "课程规划已导入：") + cuantos +
         L(" ramos y ", " courses and ", " 门课程和 ") + Object.keys(estado.califs || {}).length +
@@ -5107,7 +5567,9 @@
           '<button class="btn btn--chico" type="button" data-editar-ramo="' + esc(ramo.codigo) + '">' + esc(L("Editar", "Edit", "编辑")) + '</button>' +
           '<button class="btn btn--chico" type="button" data-identidad-ramo="' + esc(ramo.codigo) + '">' + esc(t("ident.abrir")) + '</button>' +
           '<button class="btn btn--chico" type="button" data-toggle-ramo="' + esc(ramo.codigo) + '">' + (ramo.cerrado ? L("Reabrir", "Reopen", "重新打开") : L("Cerrar curso", "Close course", "关闭课程")) + "</button>" +
-          '<button class="btn btn--chico btn-peligro" type="button" data-borrar-ramo="' + esc(ramo.codigo) + '">' + esc(L("Borrar", "Delete", "删除")) + '</button></div>';
+          (pantalla === "malla"
+            ? '<button class="btn btn--chico btn-peligro" type="button" data-quitar-ramo-panel="' + esc(ramo.codigo) + '">' + esc(L("Quitar de la malla", "Remove from plan", "从规划中移除")) + '</button>'
+            : '<button class="btn btn--chico btn-peligro" type="button" data-borrar-ramo="' + esc(ramo.codigo) + '">' + esc(L("Borrar", "Delete", "删除")) + '</button>') + '</div>';
       } else if (pantalla === "calendario" && ev) {
         var accionesEvento = ev.origen === "calificaciones"
           ? '<p class="panel__nota">' + esc(L("Viene de Calificaciones. Se edita allí.", "It comes from Grades. Edit it there.", "来自成绩。请在成绩中编辑。")) + '</p>' +
@@ -5255,6 +5717,9 @@
     });
     $$("#panel-cuerpo [data-borrar-ramo]").forEach(function (b) {
       b.addEventListener("click", function () { borrarRamo(b.getAttribute("data-borrar-ramo")); });
+    });
+    $$("#panel-cuerpo [data-quitar-ramo-panel]").forEach(function (b) {
+      b.addEventListener("click", function () { eliminarRamoMalla(b.getAttribute("data-quitar-ramo-panel")); });
     });
     var pie = $("#pie-centro");
     if (pie) pie.textContent = nombre(pantalla);
@@ -6154,6 +6619,12 @@
   function bindMalla() {
     $("#btn-nuevo-ramo").addEventListener("click", function () { abrirFormularioRamo(null); });
     $("#malla-crear").addEventListener("click", function () { abrirFormularioRamo(null); });
+    $("#btn-editar-malla").addEventListener("click", toggleEdicionMalla);
+    $("#malla-deshacer").addEventListener("click", deshacer);
+    $("#malla-rehacer").addEventListener("click", rehacer);
+    $("#malla-unir").addEventListener("click", unirSeleccionMalla);
+    $("#malla-reset").addEventListener("click", resetMallaOriginal);
+    $("#malla-eliminar-todo").addEventListener("click", eliminarMallaCompleta);
     $("#btn-catalogo-malla").addEventListener("click", abrirCatalogoMalla);
     $("#malla-catalogo-vacio").addEventListener("click", abrirCatalogoMalla);
     $("#btn-importar-malla").addEventListener("click", function () { $("#archivo-malla").click(); });

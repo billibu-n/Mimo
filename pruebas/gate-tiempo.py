@@ -16,6 +16,7 @@ Uso: python3 pruebas/gate-tiempo.py
 from __future__ import annotations
 
 import datetime
+import time
 import re
 import sys
 from pathlib import Path
@@ -114,6 +115,10 @@ def main() -> int:
                    f"tiempo: Alarmas muestra la hora real — «{primera}»", fallas)
             exigir(primera != segunda,
                    f"tiempo: la hora de Alarmas sigue corriendo — «{primera}» → «{segunda}»", fallas)
+            # Cerca del cambio de minuto la alarma puede dispararse antes o
+            # después de la espera del test; se espera una ventana estable.
+            while datetime.datetime.now().second >= 50:
+                time.sleep(0.5)
             hora = datetime.datetime.now().strftime("%H:%M")
             page.locator("#btn-nueva-alarma").click(); page.wait_for_timeout(150)
             page.locator("#alarma-hora").fill(hora)

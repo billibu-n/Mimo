@@ -108,8 +108,22 @@ def main() -> int:
             page.wait_for_timeout(120)
             page.locator('#menu-ctx [data-accion="ramo-estado"]').click()
             page.wait_for_timeout(150)
+            estado = page.evaluate("JSON.parse(localStorage.getItem('mimo.shell.v1')).cursos.filter(c => c.codigo === 'MA1001')[0]")
+            exigir(not estado["cerrado"] and not estado["enCurso"],
+                   "malla: reabrir devuelve el ramo a disponible", fallas)
+            # Se pone en curso desde la ficha y se cierra desde Calificaciones:
+            # así se comprueba que el cambio de estado no pierde la identidad.
+            page.locator('#malla-detalle [data-malla-editar]').click()
+            page.wait_for_timeout(100)
+            page.locator('#ramo-curso').check()
+            page.locator('#modal-guardar').click()
+            page.wait_for_timeout(180)
             page.locator('#tabs .tab[data-ir="calificaciones"]').click()
             page.wait_for_timeout(200)
+            page.locator('#calif-filtro [data-calif-filtro="activos"]').click()
+            page.wait_for_timeout(150)
+            page.locator('[data-calif="MA1001"]').click()
+            page.wait_for_timeout(150)
             page.locator('[data-accion-calif="cerrar-curso"]').click()
             page.wait_for_timeout(180)
             estado = page.evaluate("JSON.parse(localStorage.getItem('mimo.shell.v1')).cursos.filter(c => c.codigo === 'MA1001')[0]")
@@ -149,7 +163,7 @@ def main() -> int:
 
             page.locator('.ramo-card[data-ramo="MA2001"]').click(button="right")
             page.wait_for_timeout(80)
-            page.locator('#menu-ctx [data-accion="ramo-borrar"]').click()
+            page.locator('#menu-ctx [data-accion="ramo-quitar"]').click()
             page.wait_for_timeout(120)
             exigir(page.locator(".ramo-card").count() == 1, "malla: borrar un ramo", fallas)
             exigir("MA1001" in page.locator("#malla-tablero").inner_text(),

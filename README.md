@@ -74,6 +74,8 @@ Si prefieres empezar en blanco, borra las tareas y la nota desde la propia app.
 - **Notas** en Markdown GFM: títulos, tablas, citas, listas de tareas, código, imágenes,
   `<u>`/`<mark>` y fórmulas LaTeX.
 - **Malla** por niveles y prerrequisitos, con el título, la universidad y el país de tu carrera.
+- **Malla editable**: arrastra ramos, renombra, mueve por texto, desarma, une, quita o elimina
+  la malla; el orden se guarda. Ver [docs/EDICION-MALLA.md](docs/EDICION-MALLA.md).
 - **Catálogo de mallas**: explora planes de universidades chilenas y trae uno a Malla sin
   buscar un archivo. Está en <https://billibu-n.github.io/mallas-mimo/> y se abre desde
   **Malla → Catálogo**; también ofrece JSON, CSV y Excel.

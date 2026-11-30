@@ -18,6 +18,12 @@
 - El catálogo incorpora las **14 mallas de Título Profesional de la FCFM** (12 nuevas, versión 5
   del catálogo Ucampus), además de Psicología, UdeC y USACH. Son 17 mallas y 931 entradas;
   las de UdeC y USACH quedan marcadas como referencia.
+- **Malla editable**: botón **Editar malla**, arrastre entre niveles y posiciones, deshacer y
+  rehacer con botones y `Ctrl+Z`/`Ctrl+Y`, renombrar, mover por texto, desarmar en 2–8 ramos,
+  unir/desagrupar, quitar y restaurar ramos, y eliminar la malla completa. El orden queda en
+  `orden` y se conserva al recargar. `docs/EDICION-MALLA.md` documenta el modelo.
+- **Modo rápido corregido**: cerrar y reabrir un ramo ya no reinicia su progreso. Se guarda el
+  estado previo y se restaura; las notas, sesiones y vínculos no se tocan.
 
 ## 1.2.0-beta.9 — 2026-11-24
 
