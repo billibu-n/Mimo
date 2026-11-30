@@ -1,0 +1,19 @@
+/* ============================================================================
+   tema-indigo.css — tema Índigo.
+
+   Azul violeta profundo.
+   Solo paleta y foco; la forma vive en tokens.css y base.css.
+   ============================================================================ */
+
+[data-tema="indigo"]{
+  --fg:#deddf5; --muted:#9a97c4; --line:#2b2a52; --bg:#12102a; --ac:#818cf8;
+  --ok:#34d399; --warn:#fbbf24; --bad:#f87171; --q:#f0abfc;
+  --sup:#1a1840; --sup2:#232052; --sup3:#151334; --line2:#28265a; --pista:#332f68;
+  --muted2:#b4b1d8; --ac-txt:#0f0d22; --ac-txt-fuerte:#ffffff; --ac-fuerte:#4f46e5;
+  --info-bg:#1e1c4a; --hoy-bg:#1e1c4a;
+  --pill-ok-bg:#0d2b22; --pill-ok-fg:#6ee7b7;
+  --pill-warn-bg:#2f270f; --pill-warn-fg:#fcd34d;
+  --pill-bad-bg:#331a22; --pill-bad-fg:#fca5a5;
+  --sombra:0 1px 2px rgb(0 0 0 / .40);
+  --foco:0 0 0 2px #1a1840, 0 0 0 4px #818cf8;
+}

@@ -1,0 +1,19 @@
+/* ============================================================================
+   tema-menta.css — tema Menta.
+
+   Verde agua suave, para pantallas largas.
+   Solo paleta y foco; la forma vive en tokens.css y base.css.
+   ============================================================================ */
+
+[data-tema="menta"]{
+  --fg:#16352c; --muted:#4f7268; --line:#bedfd5; --bg:#f2faf7; --ac:#0f766e;
+  --ok:#15803d; --warn:#b45309; --bad:#b91c1c; --q:#7c3aed;
+  --sup:#ffffff; --sup2:#e6f4ef; --sup3:#f2faf7; --line2:#d5ece4; --pista:#c8e6dc;
+  --muted2:#3d5b52; --ac-txt:#ffffff; --ac-txt-fuerte:#ffffff; --ac-fuerte:#115e59;
+  --info-bg:#e3f3ee; --hoy-bg:#e3f3ee;
+  --pill-ok-bg:#e3f5e8; --pill-ok-fg:#166534;
+  --pill-warn-bg:#fdf3d9; --pill-warn-fg:#8a4b0f;
+  --pill-bad-bg:#fbe6e6; --pill-bad-fg:#991b1b;
+  --sombra:0 1px 2px rgb(15 60 50 / .10);
+  --foco:0 0 0 2px #ffffff, 0 0 0 4px #0f766e;
+}

@@ -34,7 +34,8 @@ APP = RAIZ / "app" / "index.html"
 sys.path.insert(0, str(AQUI))
 from gatelib import Navegador, abrir_seccion, desborde, exigir, salir  # noqa: E402
 
-TEMAS = ["clasico", "deepsea", "medianoche", "negro", "vino", "bosque", "sepia", "pinky", "alto-contraste", "alto-contraste-claro"]
+TEMAS = ["clasico", "deepsea", "medianoche", "negro", "vino", "bosque", "sepia", "pinky", "alto-contraste", "alto-contraste-claro",
+         "arena", "menta", "lavanda", "cereza", "grafito", "indigo", "cobre", "bosque-noche"]
 REQUERIDOS = ("--fg", "--bg", "--ac", "--ac-txt", "--ac-txt-fuerte", "--sup", "--line", "--muted", "--foco", "--sombra")
 RE_HEX = re.compile(r"#[0-9a-fA-F]{3,8}\b")
 
@@ -74,7 +75,7 @@ def revisar_css() -> list[str]:
     hex_base = RE_HEX.findall(base)
     exigir(not hex_base, f"base.css: 0 hex fuera de tokens — {hex_base[:3]}", fallas)
     archivos = sorted((CSS / "temas").glob("*.css"))
-    exigir(len(archivos) == 10, f"temas: 10 ficheros — {len(archivos)}", fallas)
+    exigir(len(archivos) == 18, f"temas: 18 ficheros — {len(archivos)}", fallas)
     for tema in TEMAS:
         f = CSS / "temas" / f"tema-{tema}.css"
         if not f.exists():
@@ -111,8 +112,8 @@ def revisar_banco(fichero: Path) -> list[str]:
                 exigir(d == 0, f"{ancho}: banco sin desborde — {d}px", fallas)
                 exigir(not errores, f"{ancho}: consola limpia — {errores[:3]}", fallas)
                 if ancho == 1440:
-                    exigir(page.locator(".muestra[data-tema]").count() == 10,
-                           f"banco: 10 muestras de tema — {page.locator('.muestra[data-tema]').count()}", fallas)
+                    exigir(page.locator(".muestra[data-tema]").count() == 18,
+                           f"banco: 18 muestras de tema — {page.locator('.muestra[data-tema]').count()}", fallas)
                     for tema in TEMAS:
                         sel = f'.muestra[data-tema="{tema}"]'
                         m = page.locator(sel)

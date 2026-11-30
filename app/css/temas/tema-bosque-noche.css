@@ -1,0 +1,19 @@
+/* ============================================================================
+   tema-bosque-noche.css — tema Bosque noche.
+
+   Verde profundo con acento hoja.
+   Solo paleta y foco; la forma vive en tokens.css y base.css.
+   ============================================================================ */
+
+[data-tema="bosque-noche"]{
+  --fg:#d9e8dd; --muted:#8fae99; --line:#22402e; --bg:#0d1a12; --ac:#4ade80;
+  --ok:#34d399; --warn:#fbbf24; --bad:#f87171; --q:#7dd3fc;
+  --sup:#14281b; --sup2:#1c3524; --sup3:#102115; --line2:#1e3826; --pista:#2a4a34;
+  --muted2:#aac9b4; --ac-txt:#04170b; --ac-txt-fuerte:#ffffff; --ac-fuerte:#15803d;
+  --info-bg:#16311f; --hoy-bg:#16311f;
+  --pill-ok-bg:#0f2f1d; --pill-ok-fg:#86efac;
+  --pill-warn-bg:#33280f; --pill-warn-fg:#fcd34d;
+  --pill-bad-bg:#331a1c; --pill-bad-fg:#fca5a5;
+  --sombra:0 1px 2px rgb(0 0 0 / .40);
+  --foco:0 0 0 2px #14281b, 0 0 0 4px #4ade80;
+}

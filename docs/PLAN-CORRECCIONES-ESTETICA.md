@@ -1,6 +1,7 @@
 # Plan de correcciones estéticas — Mimo
 
-> **Estado:** Fase 2A en curso; E-01 hecha, suite 45/45. Sigue E-12 (D-09 provisional: la letra sigue en `rem`).
+> **Estado:** Fase 2A en curso; E-01 hecha, suite 47/47. Sigue E-12 (D-09 provisional: la letra sigue en `rem`).
+> La paleta creció a 18 temas y se agregaron fondos y modo sencillo (`docs/APARIENCIA.md`), fuera de este plan.
 > **Base:** `t/beta-10`, creada desde `t/beta-9` (beta.9 publicada, con la fase 1 estética). Versión `1.2.0-beta.10`.
 > **Rama de trabajo:** `t/beta-10`; aquí siguen las fases 2A–5 y de aquí sale la próxima beta.
 > **Fuente de verdad:** este archivo. Si el chat se compacta o se pierde, se retoma por §0.
@@ -10,7 +11,7 @@
 
 1. `git log --oneline -5` y `git status --short`.
 2. Abre §4 y busca la primera fila con estado `en curso` o `pendiente`.
-3. Corre `python3 pruebas/correr-gates.py` (45/45 esperado) y `python3 pruebas/gate-estetica.py`.
+3. Corre `python3 pruebas/correr-gates.py` (47/47 esperado) y `python3 pruebas/gate-estetica.py`.
 4. Abre la ficha de esa unidad en §5. Su columna «Contexto mínimo» lista los archivos y el criterio.
 5. No re-abras la auditoría: los 22 hallazgos y su evidencia están en §3.
 6. Al terminar: actualiza estado, commit y bitácora en el mismo commit. No dejes una unidad a medias sin escribir «en curso» y el paso exacto.
@@ -23,9 +24,9 @@ Si hay una decisión sin responder, usa el default de §2 y márcala `provisiona
 
 **Cierre ejecutable:**
 
-- 45/45 gates en verde (41 base + `gate-estetica.py` + `gate-iconos.py` + `gate-malla-catalogo.py` + `gate-malla-edicion.py`).
+- 47/47 gates en verde (41 base + `gate-estetica.py` + `gate-iconos.py` + `gate-malla-catalogo.py` + `gate-malla-edicion.py` + `gate-notas-enlaces.py` + `gate-apariencia.py`).
 - `gate-estetica.py` en verde con sus asserts de tokens, contraste, grilla, controles y disposición.
-- 10 temas: texto normal ≥ 4,5:1; texto grande ≥ 3:1; elementos gráficos ≥ 3:1. El badge de información ≥ 4,5:1.
+- 18 temas: texto normal ≥ 4,5:1; texto grande ≥ 3:1; elementos gráficos ≥ 3:1. El badge de información ≥ 4,5:1.
 - 1440, 411 y 140 % de letra: sin desborde horizontal y sin etiquetas cortadas en las 9 secciones.
 - Toda medida de geometría es múltiplo de 5 a 100 % (salvo los trazos y las formas declaradas en §1.1).
 - Un botón, un campo y un desplegable con las mismas propiedades computadas en las 9 secciones.

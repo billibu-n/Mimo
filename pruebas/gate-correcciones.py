@@ -142,10 +142,10 @@ def main() -> int:
             exigir(page.locator("#btn-ajustes").get_attribute("aria-current") == "page",
                    "mascota: desde Ajustes no cambia de sección", fallas)
             page.locator('#btn-ajustes').click(); page.wait_for_timeout(220)
-            exigir(page.locator("#pref-tema-claro option").count() == 5,
-                   "ajustes: 5 temas claros", fallas)
-            exigir(page.locator("#pref-tema-oscuro option").count() == 5,
-                   "ajustes: 5 temas oscuros", fallas)
+            exigir(page.locator("#pref-tema-claro option").count() == 9,
+                   "ajustes: 9 temas claros", fallas)
+            exigir(page.locator("#pref-tema-oscuro option").count() == 9,
+                   "ajustes: 9 temas oscuros", fallas)
             exigir("Español" in page.locator("#pref-idioma").inner_text(),
                    "ajustes: idioma con bandera", fallas)
 

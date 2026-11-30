@@ -1,0 +1,64 @@
+/* ============================================================================
+   apariencia.css — fondos y modo sencillo.
+
+   El lienzo del contenido (`.contenido > .seccion`) es la segunda superficie
+   del tema: ahí va el fondo. Las tarjetas no se tocan, o el texto perdería
+   contraste. Todo sale de las variables del tema, así que cada paleta tiene su
+   versión de cada fondo.
+
+   `data-fondo` y `data-simple` los pone el shell desde `prefs.apariencia`.
+   ============================================================================ */
+
+/* --- Fondo: el lienzo, debajo de las tarjetas --- */
+body[data-fondo="degradado"] .contenido > .seccion{
+  background-image:linear-gradient(165deg,var(--sup2) 0%,var(--sup3) 55%,var(--sup2) 100%);
+}
+body[data-fondo="malla"] .contenido > .seccion{
+  background-image:radial-gradient(var(--line) 1px,transparent 1px);
+  background-size:20px 20px;
+}
+body[data-fondo="aurora"] .contenido > .seccion{
+  background-image:
+    radial-gradient(55% 42% at 8% 0%,color-mix(in srgb,var(--ac) 14%,transparent),transparent 70%),
+    radial-gradient(45% 36% at 94% 3%,color-mix(in srgb,var(--q) 12%,transparent),transparent 70%);
+}
+
+/* El panel lateral y el pie son otra superficie: se quedan planos para no
+   competir con el contenido. */
+body[data-fondo="degradado"] .contenido-b,
+body[data-fondo="malla"] .contenido-b,
+body[data-fondo="aurora"] .contenido-b{background:var(--bg)}
+
+/* --- Modo sencillo: sin sombras, sin fondos, una sola superficie --- */
+body[data-simple="1"]{
+  --sombra:none;
+  --lienzo:var(--bg);
+}
+body[data-simple="1"] .contenido > .seccion{
+  background-image:none;
+  border-color:var(--line2);
+}
+body[data-simple="1"] .modal__caja,
+body[data-simple="1"] .modal-editor-caja{box-shadow:none}
+body[data-simple="1"] .card,
+body[data-simple="1"] .tarjeta,
+body[data-simple="1"] .prog-card,
+body[data-simple="1"] .bcard{box-shadow:none}
+
+/* --- Selector de fondo (Ajustes → Apariencia) --- */
+.fondo-opciones{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-2);margin-top:var(--sp-1)}
+.fondo-op{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:4px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--bg);color:var(--fg);font-size:var(--fs-xs);text-align:center;min-width:0}
+.fondo-op i{display:block;height:30px;border-radius:calc(var(--r-sm) - 2px);border:1px solid var(--line2)}
+.fondo-op[data-fondo="plano"] i{background:var(--sup2)}
+.fondo-op[data-fondo="degradado"] i{background:linear-gradient(165deg,var(--sup2),var(--sup3))}
+.fondo-op[data-fondo="malla"] i{background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:8px 8px;background-color:var(--sup2)}
+.fondo-op[data-fondo="aurora"] i{background-image:radial-gradient(70% 80% at 20% 0%,color-mix(in srgb,var(--ac) 55%,transparent),transparent 75%),radial-gradient(60% 60% at 90% 10%,color-mix(in srgb,var(--q) 45%,transparent),transparent 75%),var(--sup2)}
+.fondo-op[aria-pressed="true"]{outline:2px solid var(--ac);outline-offset:1px}
+.fondo-op:hover{border-color:var(--ac)}
+.ajustes-grid .campo--simple{justify-content:flex-start;gap:var(--sp-2)}
+.campo--simple input{width:16px;height:16px;margin:0;flex:none}
+.campo--simple span{color:var(--fg)}
+
+@media (max-width:411px){
+  .fondo-opciones{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

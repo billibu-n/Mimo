@@ -35,8 +35,17 @@
 <link rel="stylesheet" href="css/temas/tema-pinky.css">
 <link rel="stylesheet" href="css/temas/tema-alto-contraste.css">
 <link rel="stylesheet" href="css/temas/tema-alto-contraste-claro.css">
+<link rel="stylesheet" href="css/temas/tema-arena.css">
+<link rel="stylesheet" href="css/temas/tema-menta.css">
+<link rel="stylesheet" href="css/temas/tema-lavanda.css">
+<link rel="stylesheet" href="css/temas/tema-cereza.css">
+<link rel="stylesheet" href="css/temas/tema-grafito.css">
+<link rel="stylesheet" href="css/temas/tema-indigo.css">
+<link rel="stylesheet" href="css/temas/tema-cobre.css">
+<link rel="stylesheet" href="css/temas/tema-bosque-noche.css">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/shell.css">
+<link rel="stylesheet" href="css/apariencia.css">
 <link rel="stylesheet" href="css/actualizaciones.css">
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 </head>
@@ -291,6 +300,15 @@
               <label class="campo"><span data-i18n="aj.temaClaro">Tema claro</span> <select class="entrada" id="pref-tema-claro"></select></label>
               <label class="campo"><span data-i18n="aj.temaOscuro">Tema oscuro</span> <select class="entrada" id="pref-tema-oscuro"></select></label>
             </div>
+            <div class="campo"><span data-i18n="aj.fondo">Fondo</span>
+              <div class="fondo-opciones" id="pref-fondo" role="group" aria-label="Fondo" data-l10n-aria-es="Fondo" data-l10n-aria-en="Background" data-l10n-aria-zh="背景">
+                <button class="fondo-op" type="button" data-fondo="plano" aria-pressed="true"><i aria-hidden="true"></i><span data-i18n="aj.fondo.plano">Plano</span></button>
+                <button class="fondo-op" type="button" data-fondo="degradado" aria-pressed="false"><i aria-hidden="true"></i><span data-i18n="aj.fondo.degradado">Degradado</span></button>
+                <button class="fondo-op" type="button" data-fondo="malla" aria-pressed="false"><i aria-hidden="true"></i><span data-i18n="aj.fondo.malla">Trama</span></button>
+                <button class="fondo-op" type="button" data-fondo="aurora" aria-pressed="false"><i aria-hidden="true"></i><span data-i18n="aj.fondo.aurora">Aurora</span></button>
+              </div>
+            </div>
+            <label class="campo campo--simple"><input type="checkbox" id="pref-simple"> <span data-i18n="aj.simple">Estilo sencillo (sin sombras ni fondos)</span></label>
             <label class="campo"><span data-i18n="aj.letra">Tamaño de letra</span>
               <select class="entrada" id="pref-escala">
                 <option value="90" data-l10n-es="Compacto (90 %)" data-l10n-en="Compact (90%)" data-l10n-zh="紧凑（90%）">Compacto (90 %)</option>

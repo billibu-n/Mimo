@@ -1,6 +1,6 @@
 # Cambios
 
-## 1.2.0-beta.10 — en curso
+## 1.2.0-beta.10 — 2026-11-30
 
 ### Malla
 
@@ -26,6 +26,17 @@
   estado previo y se restaura; las notas, sesiones y vínculos no se tocan.
 - **Malla oficial de Civil Mecánica**: 65 entradas, 351 SCT y tres etapas (plan común,
   licenciatura, especialidad). Corrige códigos, niveles y requisitos de la transcripción anterior.
+
+### Apariencia
+
+- **18 temas**: se suman Arena, Menta, Lavanda y Cereza (claros) y Grafito, Índigo, Cobre y
+  Bosque noche (oscuros). Los 10 anteriores siguen igual y todas las paletas pasan contraste.
+- **Fondo del lienzo**: Plano, Degradado, Trama o Aurora. Se pinta en la capa entre la ventana
+  y las tarjetas, así que el texto conserva su contraste; cada tema tiene su versión.
+- **Estilo sencillo**: apaga fondos y sombras y deja una sola superficie, para quien quiere lo
+  mínimo.
+- Tema, fondo y estilo se guardan en `prefs.apariencia` y sobreviven a recargar. `docs/APARIENCIA.md`
+  documenta el modelo y cómo agregar un tema.
 
 ### Notas
 
@@ -102,6 +113,17 @@
 - Las metas de Progreso eligen color por **RGB** o por una paleta de colores predefinidos,
   con vista previa; el color propio se pinta en la tarjeta, el anillo, la barra y el gráfico.
 - `gate-iconos` mide packs, importación, persistencia, fallback, ramo, meta y color.
+
+### Apariencia
+
+- **18 temas**: se suman Arena, Menta, Lavanda y Cereza (claros) y Grafito, Índigo, Cobre y
+  Bosque noche (oscuros). Los 10 anteriores siguen igual y todas las paletas pasan contraste.
+- **Fondo del lienzo**: Plano, Degradado, Trama o Aurora. Se pinta en la capa entre la ventana
+  y las tarjetas, así que el texto conserva su contraste; cada tema tiene su versión.
+- **Estilo sencillo**: apaga fondos y sombras y deja una sola superficie, para quien quiere lo
+  mínimo.
+- Tema, fondo y estilo se guardan en `prefs.apariencia` y sobreviven a recargar. `docs/APARIENCIA.md`
+  documenta el modelo y cómo agregar un tema.
 
 ### Notas
 
@@ -453,6 +475,17 @@
 - `gate-senal.py` (21 comprobaciones): señal del pie, comprobante y contraseña de aplicación.
 - `gate-webdav`: conector de Nextcloud y autorización desde el navegador contra un servidor falso.
 - `gate-tauri`: 39 comprobaciones sobre el binario release, con sync nativa y RPM.
+
+### Apariencia
+
+- **18 temas**: se suman Arena, Menta, Lavanda y Cereza (claros) y Grafito, Índigo, Cobre y
+  Bosque noche (oscuros). Los 10 anteriores siguen igual y todas las paletas pasan contraste.
+- **Fondo del lienzo**: Plano, Degradado, Trama o Aurora. Se pinta en la capa entre la ventana
+  y las tarjetas, así que el texto conserva su contraste; cada tema tiene su versión.
+- **Estilo sencillo**: apaga fondos y sombras y deja una sola superficie, para quien quiere lo
+  mínimo.
+- Tema, fondo y estilo se guardan en `prefs.apariencia` y sobreviven a recargar. `docs/APARIENCIA.md`
+  documenta el modelo y cómo agregar un tema.
 
 ### Notas
 

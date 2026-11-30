@@ -26,8 +26,9 @@ APP = RAIZ / "app" / "index.html"
 sys.path.insert(0, str(AQUI))
 from gatelib import Navegador, abrir_seccion, exigir, salir  # noqa: E402
 
-TEMAS = ("clasico", "bosque", "sepia", "pinky", "deepsea", "medianoche", "negro",
-         "vino", "alto-contraste", "alto-contraste-claro")
+TEMAS = ("clasico", "bosque", "sepia", "pinky", "arena", "menta", "lavanda", "cereza",
+         "deepsea", "medianoche", "negro", "vino", "grafito", "indigo", "cobre",
+         "bosque-noche", "alto-contraste", "alto-contraste-claro")
 SECCIONES = ("calendario", "tareas", "notas", "tiempo", "malla",
              "calificaciones", "estudio", "progreso", "ajustes")
 
@@ -178,13 +179,13 @@ def main() -> int:
 
     # 1. tokens: los 10 temas comparten el mismo juego de variables.
     temas = sorted((RAIZ / "app" / "css" / "temas").glob("tema-*.css"))
-    exigir(len(temas) == 10, f"temas: hay 10 archivos — {len(temas)}", fallas)
-    if len(temas) != 10:
+    exigir(len(temas) == 18, f"temas: hay 18 archivos — {len(temas)}", fallas)
+    if len(temas) != 18:
         return salir("gate-estetica", fallas)
     conjuntos = {p.stem: variables_de_tema(p) for p in temas}
     base = set.intersection(*conjuntos.values())
     exigir(all(base <= s for s in conjuntos.values()),
-           f"temas: las mismas variables en los 10 — {len(base)} comunes", fallas)
+           f"temas: las mismas variables en los 18 — {len(base)} comunes", fallas)
     tokens = variables_de_tema(RAIZ / "app" / "css" / "tokens.css")
     for nombre in ("fs-xs", "fs-sm", "fs-md", "fs-lg", "fs-xl",
                    "fs-h1", "fs-num", "fs-display",

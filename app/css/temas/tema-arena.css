@@ -1,0 +1,19 @@
+/* ============================================================================
+   tema-arena.css — tema Arena.
+
+   Arena cálida: papel tostado y acento terracota.
+   Solo paleta y foco; la forma vive en tokens.css y base.css.
+   ============================================================================ */
+
+[data-tema="arena"]{
+  --fg:#33291c; --muted:#6f6353; --line:#ddd0bb; --bg:#faf6ef; --ac:#b45309;
+  --ok:#3f6b3a; --warn:#a16207; --bad:#a52a2a; --q:#7c3aed;
+  --sup:#fffdf8; --sup2:#f3ece0; --sup3:#faf6ef; --line2:#e7dcc9; --pista:#ded2bd;
+  --muted2:#574c3d; --ac-txt:#fffdf8; --ac-txt-fuerte:#ffffff; --ac-fuerte:#92400e;
+  --info-bg:#f6eddc; --hoy-bg:#f6eddc;
+  --pill-ok-bg:#e9efdd; --pill-ok-fg:#3a5330;
+  --pill-warn-bg:#f7ecd2; --pill-warn-fg:#7c4a0c;
+  --pill-bad-bg:#f6e0dd; --pill-bad-fg:#8a2727;
+  --sombra:0 1px 2px rgb(80 50 20 / .10);
+  --foco:0 0 0 2px #fffdf8, 0 0 0 4px #b45309;
+}

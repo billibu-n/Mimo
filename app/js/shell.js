@@ -52,12 +52,16 @@
     return d;
   }
   var TEMAS = [
-    ["clasico", "Clásico", "claro"], ["deepsea", "DeepSea", "oscuro"], ["medianoche", "Medianoche", "oscuro"],
-    ["negro", "Negro", "oscuro"], ["vino", "Vino", "oscuro"], ["bosque", "Bosque", "claro"],
-    ["sepia", "Sepia", "claro"], ["pinky", "Pinky", "claro"],
+    ["clasico", "Clásico", "claro"], ["bosque", "Bosque", "claro"], ["sepia", "Sepia", "claro"],
+    ["pinky", "Pinky", "claro"], ["arena", "Arena", "claro"], ["menta", "Menta", "claro"],
+    ["lavanda", "Lavanda", "claro"], ["cereza", "Cereza", "claro"],
     ["alto-contraste-claro", "Alto contraste claro", "claro"],
+    ["deepsea", "DeepSea", "oscuro"], ["medianoche", "Medianoche", "oscuro"], ["negro", "Negro", "oscuro"],
+    ["vino", "Vino", "oscuro"], ["grafito", "Grafito", "oscuro"], ["indigo", "Índigo", "oscuro"],
+    ["cobre", "Cobre", "oscuro"], ["bosque-noche", "Bosque noche", "oscuro"],
     ["alto-contraste", "Alto contraste oscuro", "oscuro"]
   ];
+  var FONDOS = ["plano", "degradado", "malla", "aurora"];
   var BLOQUES = {
     tiempo: { nombre: "Tiempo", tipo: "seccion", origen: "nativo", naturaleza: "tiempo", tags: ["cronometro", "pomodoro", "alarmas"], icono: "i-tiempo", codigo: "04", desc: "Cronómetro, temporizador, pomodoro y alarmas." },
     malla: { nombre: "Malla", tipo: "seccion", origen: "nativo", naturaleza: "academico", tags: ["cursos", "prerrequisitos"], icono: "i-malla", codigo: "05", desc: "Cursos, niveles y prerrequisitos." },
@@ -279,7 +283,8 @@
       tiempoModo: "crono", tempMin: 25, pomo: { trabajo: 25, corto: 5, largo: 15, cada: 4, fase: "trabajo", trabajos: 0 },
       alarmas: [], estudio: { metaSemanal: 10, metasRamo: {}, metasSemana: {} }, splitSeccion: "tareas",
       prefs: { inicioSemana: "lunes", hora: "24", panelAncho: "320", navPos: "arriba", idioma: "es", escala: "100", notificaciones: true, navPlegada: false, navOculta: false,
-        temaClaro: "clasico", temaOscuro: "deepsea", fuente: "clasica", fuenteNombre: "", ordenTabs: [], catalogoOrigen: "todos", catalogoTag: "" },
+        temaClaro: "clasico", temaOscuro: "deepsea", fuente: "clasica", fuenteNombre: "", ordenTabs: [], catalogoOrigen: "todos", catalogoTag: "",
+        apariencia: { fondo: "plano", simple: false } },
       plegables: {}, mallaOriginal: null,
       progreso: { v: 1, categorias: [], metas: [], registros: [] },
       iconos: { v: 1, activo: "nativo", packs: [] },
@@ -315,6 +320,9 @@
           if (!Array.isArray(d.calRamosOcultos)) d.calRamosOcultos = [];
           d.prefs.panelAncho = String(anchoPanelValido(d.prefs.panelAncho));
           delete d.prefs.panelAbierto;
+          if (!d.prefs.apariencia || typeof d.prefs.apariencia !== "object") d.prefs.apariencia = { fondo: "plano", simple: false };
+          if (FONDOS.indexOf(d.prefs.apariencia.fondo) < 0) d.prefs.apariencia.fondo = "plano";
+          d.prefs.apariencia.simple = !!d.prefs.apariencia.simple;
           if (!d.prefs.temaClaro) d.prefs.temaClaro = "clasico";
           if (!d.prefs.temaOscuro) d.prefs.temaOscuro = "deepsea";
           d.prefs.fuente = normalizarFuente(d.prefs.fuente);
@@ -1340,7 +1348,15 @@
       bosque: ["Bosque", "Forest", "森林"],
       sepia: ["Sepia", "Sepia", "棕褐"],
       "alto-contraste-claro": ["Alto contraste claro", "Light high contrast", "浅色高对比"],
-      "alto-contraste": ["Alto contraste oscuro", "Dark high contrast", "深色高对比"]
+      "alto-contraste": ["Alto contraste oscuro", "Dark high contrast", "深色高对比"],
+      arena: ["Arena", "Sand", "沙丘"],
+      menta: ["Menta", "Mint", "薄荷"],
+      lavanda: ["Lavanda", "Lavender", "薰衣草"],
+      cereza: ["Cereza", "Cherry", "樱桃"],
+      grafito: ["Grafito", "Graphite", "石墨"],
+      indigo: ["Índigo", "Indigo", "靛蓝"],
+      cobre: ["Cobre", "Copper", "铜"],
+      "bosque-noche": ["Bosque noche", "Night forest", "夜森林"]
     }[id];
     return m ? L(m[0], m[1], m[2]) : t[1];
   }
@@ -1357,6 +1373,41 @@
     pintarTemaIcono();
     guardar();
   }
+  /* Apariencia: fondo del lienzo y modo sencillo. Aditivo sobre `prefs`, así que
+     un estado viejo sin `apariencia` cae en plano y no se toca solo. */
+  function apariencia() {
+    if (!estado.prefs) estado.prefs = {};
+    if (!estado.prefs.apariencia || typeof estado.prefs.apariencia !== "object") estado.prefs.apariencia = {};
+    return estado.prefs.apariencia;
+  }
+  function fondoValido(f) {
+    return FONDOS.indexOf(f) >= 0 ? f : "plano";
+  }
+  function aplicarApariencia() {
+    var a = apariencia();
+    document.body.setAttribute("data-fondo", fondoValido(a.fondo));
+    document.body.setAttribute("data-simple", a.simple ? "1" : "0");
+    pintarApariencia();
+  }
+  function pintarApariencia() {
+    var a = apariencia(), f = fondoValido(a.fondo);
+    $$("#pref-fondo .fondo-op").forEach(function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-fondo") === f ? "true" : "false");
+    });
+    var c = $("#pref-simple");
+    if (c) c.checked = !!a.simple;
+  }
+  function cambiarFondo(f) {
+    apariencia().fondo = fondoValido(f);
+    aplicarApariencia();
+    guardar();
+  }
+  function cambiarSimple(on) {
+    apariencia().simple = !!on;
+    aplicarApariencia();
+    guardar();
+  }
+
   function pintarTemaIcono() {
     var b = $("#btn-tema");
     if (!b) return;
@@ -5800,6 +5851,7 @@
     if ($("#pref-escala")) $("#pref-escala").value = String(Number(p.escala) || 100);
     pintarBandera();
     if ($("#pref-notif")) $("#pref-notif").checked = p.notificaciones !== false;
+    aplicarApariencia();
     pintarBotonSplit();
   }
   function pintarBandera() {
@@ -7008,6 +7060,10 @@
       if (temaModo(estado.tema) === "oscuro") aplicarTema(estado.prefs.temaOscuro, true);
       else { guardar(); pintarTemaIcono(); }
     });
+    $$("#pref-fondo .fondo-op").forEach(function (b) {
+      b.addEventListener("click", function () { cambiarFondo(b.getAttribute("data-fondo")); });
+    });
+    if ($("#pref-simple")) $("#pref-simple").addEventListener("change", function (e) { cambiarSimple(e.target.checked); });
     $("#pref-notif").addEventListener("change", function (e) {
       estado.prefs.notificaciones = e.target.checked; guardar();
       if (e.target.checked && typeof Notification !== "undefined" && Notification.permission === "default") {

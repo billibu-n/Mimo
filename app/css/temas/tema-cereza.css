@@ -1,0 +1,19 @@
+/* ============================================================================
+   tema-cereza.css — tema Cereza.
+
+   Rosa frío con acento frambuesa.
+   Solo paleta y foco; la forma vive en tokens.css y base.css.
+   ============================================================================ */
+
+[data-tema="cereza"]{
+  --fg:#3a1e24; --muted:#75525b; --line:#e8c9d0; --bg:#fdf2f4; --ac:#be123c;
+  --ok:#15803d; --warn:#b45309; --bad:#b91c1c; --q:#7c3aed;
+  --sup:#fffafa; --sup2:#f9e3e8; --sup3:#fdf2f4; --line2:#f0dbe1; --pista:#f0d0d8;
+  --muted2:#5d3a43; --ac-txt:#ffffff; --ac-txt-fuerte:#ffffff; --ac-fuerte:#9f1239;
+  --info-bg:#fbe6ea; --hoy-bg:#fbe6ea;
+  --pill-ok-bg:#e6f4e9; --pill-ok-fg:#166534;
+  --pill-warn-bg:#fdf1d8; --pill-warn-fg:#8a4b0f;
+  --pill-bad-bg:#fbe0e4; --pill-bad-fg:#991b1b;
+  --sombra:0 1px 2px rgb(90 20 40 / .10);
+  --foco:0 0 0 2px #fffafa, 0 0 0 4px #be123c;
+}
