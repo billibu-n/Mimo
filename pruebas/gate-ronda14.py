@@ -70,6 +70,12 @@ def main() -> int:
             page.locator("#periodo-form button[type=submit]").click(); page.wait_for_timeout(300)
             page.locator('#tabs [data-ir="calendario"]').click(); page.wait_for_timeout(200)
 
+            # El periodo empieza tres semanas antes de hoy: a comienzos de mes eso
+            # cae en el mes anterior y la grilla de hoy sólo muestra el final del
+            # periodo (sin columnas de clases). Se mira el mes donde empieza.
+            inicio_dt = date.fromisoformat(inicio)
+            if (inicio_dt.year, inicio_dt.month) != (hoy.year, hoy.month):
+                page.locator("#cal-ant").click(); page.wait_for_timeout(250)
             etiquetas = page.locator(".cal-sem-col").all_inner_texts()
             exigir("SEM" in page.locator(".cal-dow--sem").inner_text(),
                    f"calendario: columna de semana — {page.locator('.cal-dow--sem').all_inner_texts()}", fallas)

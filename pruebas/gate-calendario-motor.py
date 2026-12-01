@@ -128,10 +128,17 @@ def main() -> int:
                    "mes: cada celda lleva su número", fallas)
             exigir(page.locator("#cal-grid .cal-sem-col").count() >= 4,
                    f"mes: columna de semanas del periodo — {page.locator('#cal-grid .cal-sem-col').count()}", fallas)
-            exigir("Noviembre" in page.locator("#cal-mes-titulo").inner_text() or
-                   "November" in page.locator("#cal-mes-titulo").inner_text() or
-                   "月" in page.locator("#cal-mes-titulo").inner_text(),
-                   f"mes: título del mes — {page.locator('#cal-mes-titulo').inner_text()}", fallas)
+            # El título es el mes de hoy: escribirlo a mano ataba el gate al mes
+            # en que se escribió (en diciembre fallaba con «Noviembre»).
+            titulo_mes = page.locator("#cal-mes-titulo").inner_text()
+            hoy = date.today()
+            meses_es = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio",
+                        "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]
+            meses_en = ["January", "February", "March", "April", "May", "June", "July",
+                        "August", "September", "October", "November", "December"]
+            exigir(meses_es[hoy.month - 1] in titulo_mes or meses_en[hoy.month - 1] in titulo_mes
+                   or "月" in titulo_mes,
+                   f"mes: título del mes — {titulo_mes}", fallas)
 
             crear_evento(page, "Control de Cálculo", fechas[0], "09:00", "Evaluaciones")
             crear_evento(page, "Entrega de ensayo", fechas[1], "18:00", "Entregas")
