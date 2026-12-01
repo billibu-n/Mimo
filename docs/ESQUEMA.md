@@ -72,6 +72,20 @@ Campos obligatorios del sobre: `schema`, `version`, `datos`. `app`, `appVersion`
   (`cantarell`, `adwaita`, `liberation`, `nimbus`, `carlito`, `caladea`, `liberation-serif`,
   `latin-modern`, `montserrat`, `noto-mono`). `fuenteNombre` solo se usa con `personalizada`.
 
+### Google (opcional)
+
+`prefs.google` guarda **solo lo que no es secreto**: si hay una cuenta conectada, cuál es y
+desde cuándo. Viaja en el respaldo y en el snapshot como cualquier preferencia.
+
+```json
+"google": { "conectado": true, "cuenta": "alguien@gmail.com", "modo": "lectura", "desde": "2026-12-01T15:04:05.000Z" }
+```
+
+Los tokens **no** están aquí: el de acceso vive en la sesión y el de refresco en el llavero del
+sistema (o en la sesión del navegador). Ninguno entra en `mimo.entorno`, en `mimo.backup` ni en la
+copia remota; `gate-google-auth` lo comprueba. Un estado viejo sin `prefs.google` no cambia nada:
+la tarjeta arranca apagada.
+
 ### Tareas y series
 
 Cada entrada de `datos.tareas` conserva los campos de siempre (`titulo`, `tipo`, `padre_id`,

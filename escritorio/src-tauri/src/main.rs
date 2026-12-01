@@ -416,38 +416,60 @@ fn oauth_escucha(estado: tauri::State<'_, OAuthEspera>, puerto: u16) -> Result<u
             let peticion = String::from_utf8_lossy(&buffer[..leido]).to_string();
             let linea = peticion.lines().next().unwrap_or("");
             let ruta = linea.split_whitespace().nth(1).unwrap_or("");
-            let mut codigo = String::new();
-            if let Some(consulta) = ruta.split('?').nth(1) {
-                for par in consulta.split('&') {
-                    let mut partes = par.splitn(2, '=');
-                    let clave = partes.next().unwrap_or("");
-                    let valor = partes.next().unwrap_or("");
-                    if clave == "code" { codigo = decodificar_porcentaje(valor); }
-                }
-            }
+            /* Se devuelve la consulta completa: `code`, `state` y `error` los separa
+               la pagina, que es quien conoce el `state` que genero. Antes solo se
+               guardaba `code` y el `state` se perdia. */
+            let consulta = ruta.split('?').nth(1).unwrap_or("").to_string();
             let cuerpo = "<!doctype html><meta charset=\"utf-8\"><title>Mimo</title><body style=\"font:16px system-ui;padding:2rem\"><h1>Listo</h1><p>Puedes cerrar esta ventana y volver a Mimo.</p></body>";
             let _ = flujo.write_all(format!(
                 "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
                 cuerpo.len(), cuerpo
             ).as_bytes());
-            let _ = emisor.send(codigo);
+            let _ = emisor.send(consulta);
         }
     });
     *estado.0.lock().map_err(|_| "oauth: estado bloqueado")? = Some(receptor);
     Ok(puerto)
 }
 
+/// Lo que deja la redireccion de OAuth: el codigo, el `state` para compararlo con
+/// el que genero la pagina y, si el usuario dijo que no, el error.
+#[derive(serde::Serialize)]
+struct RespuestaOAuth {
+    codigo: String,
+    estado: String,
+    error: String,
+}
+
+fn parametro_consulta(consulta: &str, buscado: &str) -> String {
+    for par in consulta.split('&') {
+        let mut partes = par.splitn(2, '=');
+        if partes.next().unwrap_or("") == buscado {
+            return decodificar_porcentaje(partes.next().unwrap_or(""));
+        }
+    }
+    String::new()
+}
+
 #[tauri::command]
-async fn oauth_espera(estado: tauri::State<'_, OAuthEspera>, segundos: u64) -> Result<String, String> {
+async fn oauth_espera(
+    estado: tauri::State<'_, OAuthEspera>,
+    segundos: u64,
+) -> Result<RespuestaOAuth, String> {
     let receptor = estado.0.lock().map_err(|_| "oauth: estado bloqueado")?.take();
     let receptor = receptor.ok_or("oauth: no hay escucha abierta")?;
-    tauri::async_runtime::spawn_blocking(move || {
+    let consulta = tauri::async_runtime::spawn_blocking(move || {
         receptor
             .recv_timeout(std::time::Duration::from_secs(segundos))
             .map_err(|_| "oauth: la autorización no llegó a tiempo".to_string())
     })
     .await
-    .map_err(|e| format!("oauth: {e}"))?
+    .map_err(|e| format!("oauth: {e}"))??;
+    Ok(RespuestaOAuth {
+        codigo: parametro_consulta(&consulta, "code"),
+        estado: parametro_consulta(&consulta, "state"),
+        error: parametro_consulta(&consulta, "error"),
+    })
 }
 
 /// Puente HTTP nativo para WebDAV. Evita el CORS del WebView: la peticion la hace Rust.

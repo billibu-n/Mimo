@@ -6,7 +6,7 @@ impresión: cada uno devuelve 0/1 y cita su medida.
 ## Correr
 
 ```bash
-python3 pruebas/correr-gates.py     # los 47 gates web, resumen al final
+python3 pruebas/correr-gates.py     # los 48 gates web, resumen al final
 ```
 
 El binario de escritorio se mide aparte, porque compila. El gate lo arranca en modo headless
@@ -55,6 +55,7 @@ Un gate que no discrimina es un gate roto.
 | `gate-identidad-opcional` | la identidad permite «Sin color» y «Sin icono»; guarda vacío, no inventa un icono en la lista ni en Malla, el código sigue, persiste y 411 | controles ausentes, valores automáticos guardados, icono inventado o pérdida al recargar |
 | `gate-categorias` | categorías de evento sueltas: creación desde la ventana y desde el carril, etiqueta en mes/semana/detalle, color estable, persistencia y 411 | sin `MimoIdentidad` la etiqueta pierde el color |
 | `gate-apariencia` | temas por grupos claros/oscuros con cuenta, lista con alto acotado y scroll propio (la rueda no arrastra la página), los 18 temas pasan el contraste de `pruebas/contraste.py`, Negro AMOLED con fondo `#000000`, desplegable pintado por el tema, fondos sobre el lienzo, estilo sencillo y persistencia; 1440 y 411 | grupo que muestra los 18 a la vez, lista sin scroll, texto o enlaces bajo 4.5:1, negro que no es negro, desplegable blanco nativo o fondo en las tarjetas |
+| `gate-google-auth` | permiso de Google contra un OAuth falso: URL con PKCE S256 y los cuatro permisos de lectura (sin escritura), canje con verificador correcto, refresco en la sesión y ningún token en `localStorage`, `prefs.google` reflejado, tres refrescos simultáneos que hacen uno solo, `invalid_grant` que deja «vuelve a conectar», `state` distinto rechazado, desconexión que revoca, y en el código: llavero con `cuenta` y escucha que devuelve `state` | sin PKCE, pidiendo escritura, token en `localStorage`, refrescos en paralelo, `invalid_grant` como error roto, `state` aceptado a ciegas o desconexión sin revocar |
 
 ## Fixtures
 

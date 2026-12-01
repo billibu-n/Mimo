@@ -563,6 +563,12 @@ body.nav-izq.nav-plegada .shell{margin-left:64px}
 
 /* ---- sincronización ---- */
 .card--ancho{grid-column:1/-1}
+/* ---- tarjeta de Google (Ajustes) ----------------------------------------- */
+.google-nota{margin:var(--sp-1) 0 var(--sp-2);font-size:var(--fs-sm);max-width:72ch}
+.google-acciones{align-items:center}
+.google-manual{margin-top:var(--sp-2);padding:var(--sp-3);border:1px solid var(--line2);border-radius:var(--r-md);background:var(--sup2)}
+.google-manual .campo{margin:var(--sp-2) 0}
+.google-url{display:inline-block;margin:var(--sp-1) 0;font-size:var(--fs-sm);color:var(--ac);overflow-wrap:anywhere}
 .sync-tabla{width:100%;border-collapse:collapse;margin:var(--sp-3) 0;font-size:var(--fs-sm)}
 .sync-tabla th,.sync-tabla td{padding:var(--sp-2);border-bottom:1px solid var(--line2);text-align:left;vertical-align:top}
 .sync-tabla th{font-size:var(--fs-xs);color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}

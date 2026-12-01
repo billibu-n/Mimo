@@ -6007,6 +6007,101 @@
       });
     }
   }
+  /* ---- Google: permiso de la cuenta (solo lectura) -------------------------
+     El OAuth vive en `js/google/auth.js`; aquí solo se pinta el estado y se
+     refleja en `prefs.google`, que es lo único que viaja en el respaldo. Los
+     tokens no tocan el estado: se quedan en el llavero o en la sesión. */
+  function googlePrefs() {
+    if (!estado.prefs) estado.prefs = {};
+    if (!estado.prefs.google || typeof estado.prefs.google !== "object") estado.prefs.google = {};
+    return estado.prefs.google;
+  }
+  function sincronizarPrefsGoogle(g) {
+    var p = googlePrefs();
+    var conectado = !!g.conectado, cuenta = String(g.cuenta || "");
+    if (p.conectado === conectado && String(p.cuenta || "") === cuenta) return;
+    p.conectado = conectado;
+    p.cuenta = cuenta;
+    p.modo = "lectura";
+    if (conectado) { if (!p.desde) p.desde = g.desde || new Date().toISOString(); }
+    else delete p.desde;
+    guardar();
+  }
+  function pintarGoogle() {
+    var caja = $("#google-card");
+    if (!caja || !window.MimoGoogleAuth) return;
+    var g = window.MimoGoogleAuth.estado();
+    var texto = $("#google-estado"), conectar = $("#google-conectar"), soltar = $("#google-desconectar");
+    if (texto) {
+      if (!g.configurado) {
+        texto.textContent = L("Falta el identificador de cliente de Google en app/js/clientes.js.",
+                              "The Google client id is missing in app/js/clientes.js.",
+                              "app/js/clientes.js 中缺少 Google 客户端 ID。");
+      } else if (g.conectado) {
+        texto.textContent = L("Conectado", "Connected", "已连接") + (g.cuenta ? " · " + g.cuenta : "") +
+          ". " + L("Se leen el calendario y las tareas; nada se escribe en Google.",
+                   "Calendar and tasks are read; nothing is written to Google.",
+                   "仅读取日历和任务，不向 Google 写入任何内容。");
+      } else {
+        texto.textContent = L("Sin conectar. Mimo leerá tu calendario y tus tareas.",
+                              "Not connected. Mimo will read your calendar and tasks.",
+                              "未连接。Mimo 将读取你的日历和任务。");
+      }
+    }
+    if (conectar) {
+      conectar.hidden = !!g.conectado;
+      conectar.disabled = !g.configurado;
+    }
+    if (soltar) soltar.hidden = !g.conectado;
+    sincronizarPrefsGoogle(g);
+  }
+  async function conectarGoogle() {
+    var boton = $("#google-conectar"), pista = $("#google-pista"), manual = $("#google-manual"), url = $("#google-url");
+    if (pista) pista.textContent = L("Esperando a Google…", "Waiting for Google…", "正在等待 Google…");
+    if (boton) boton.disabled = true;
+    try {
+      var r = await window.MimoGoogleAuth.conectar();
+      if (r && r.manual) {
+        if (manual) manual.hidden = false;
+        if (r.url && url) { url.href = r.url; url.textContent = L("Abrir la página de Google", "Open the Google page", "打开 Google 页面"); url.hidden = false; }
+        if (pista) pista.textContent = L("Autoriza en la pestaña y pega la dirección de vuelta.",
+                                         "Authorize in the tab and paste the return address.",
+                                         "在标签页中授权，然后粘贴返回地址。");
+      } else {
+        if (manual) manual.hidden = true;
+        if (pista) pista.textContent = "";
+        aviso(L("Conectado con Google.", "Connected to Google.", "已连接 Google。"));
+      }
+    } catch (e) {
+      if (pista) pista.textContent = (e && e.message) ? e.message : String(e);
+    }
+    pintarGoogle();
+  }
+  async function usarDireccionGoogle() {
+    var campo = $("#google-callback"), pista = $("#google-pista");
+    if (pista) pista.textContent = L("Comprobando…", "Checking…", "正在检查…");
+    try {
+      var r = await window.MimoGoogleAuth.completar(campo ? campo.value : "");
+      if (campo) campo.value = "";
+      if ($("#google-manual")) $("#google-manual").hidden = true;
+      if (pista) pista.textContent = "";
+      aviso(L("Conectado con Google.", "Connected to Google.", "已连接 Google。") +
+            (r && r.cuenta ? " · " + r.cuenta : ""));
+    } catch (e) {
+      if (pista) pista.textContent = (e && e.message) ? e.message : String(e);
+    }
+    pintarGoogle();
+  }
+  async function desconectarGoogle() {
+    var ok = window.confirm(L("¿Desconectar Google? Lo ya importado se queda en Mimo.",
+                              "Disconnect Google? What was already imported stays in Mimo.",
+                              "断开 Google？已导入的内容保留在 Mimo 中。"));
+    if (!ok) return;
+    await window.MimoGoogleAuth.desconectar();
+    pintarGoogle();
+    aviso(L("Google desconectado. Lo importado se queda.", "Google disconnected. Imported items stay.", "已断开 Google。导入的内容保留。"));
+  }
+
   function pintarAjustes() {
     var p = estado.prefs || {};
     var b = $("#ajustes-bloques"); if (b) b.textContent = estado.instalados.length + " " + L("bloques instalados.", "blocks installed.", "个模块已安装。");
@@ -6014,6 +6109,7 @@
     if (r) r.textContent = estado.tareas.length + " " + L("tareas", "tasks", "任务") + " · " + estado.eventos.length + " " + L("eventos", "events", "事件") + " · " + estado.notas.length + " " + L("notas", "notes", "笔记") + " · " + (estado.cursos || []).length + " " + L("ramos", "courses", "门课程") + " · " + (estado.periodos || []).length + " " + L("periodos", "terms", "学期") + ".";
     var d = $("#ajustes-datos");
     if (d) d.textContent = L("Datos en este equipo: ", "Data on this device: ", "此设备上的数据：") + estado.tareas.length + " " + L("tareas", "tasks", "任务") + ", " + estado.eventos.length + " " + L("eventos", "events", "事件") + ", " + estado.notas.length + " " + L("notas", "notes", "笔记") + ", " + (estado.cursos || []).length + " " + L("ramos", "courses", "门课程") + ". " + L("Nada sale de aquí.", "Nothing leaves this device.", "不会离开此设备。");
+    pintarGoogle();
     var pl = $("#ajustes-periodos");
     if ($("#ajustes-idioma")) {
       var nombres = { es: "Español (Latinoamérica)", en: "English", zh: "中文（简体）" };
@@ -7151,6 +7247,13 @@
         new ResizeObserver(function () { marcarMasTemas(); }).observe(listaTemas);
       }
     }
+    if (window.MimoGoogleAuth) {
+      window.MimoGoogleAuth.configurar({ alCambiar: function () { pintarGoogle(); } });
+      pintarGoogle();
+    }
+    if ($("#google-conectar")) $("#google-conectar").addEventListener("click", conectarGoogle);
+    if ($("#google-desconectar")) $("#google-desconectar").addEventListener("click", desconectarGoogle);
+    if ($("#google-usar")) $("#google-usar").addEventListener("click", usarDireccionGoogle);
     if ($("#pref-simple")) $("#pref-simple").addEventListener("change", function (e) { cambiarSimple(e.target.checked); });
     $("#pref-notif").addEventListener("change", function (e) {
       estado.prefs.notificaciones = e.target.checked; guardar();

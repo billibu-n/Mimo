@@ -23,6 +23,10 @@
   var VERSION = 1;
   var ITERACIONES = 250000;
   var FORMATO_CIFRADO = "mimo-sync-cifrado";
+  /* Nombre de la cuenta en el llavero del sistema. Los comandos nativos la exigen:
+     antes se llamaban sin ella y la llamada fallaba en silencio, asi que el llavero
+     no se usaba nunca y todo caia al respaldo cifrado. */
+  var LLAVERO_WEBDAV = "webdav:clave";
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -352,15 +356,15 @@
      el envoltorio AES-GCM con la clave derivada que ya protege la copia. */
   async function llaveroGuardar(clave) {
     if (!esTauri()) return false;
-    try { await invocarTauri("llavero_guardar", { clave: clave }); return true; } catch (e) { return false; }
+    try { await invocarTauri("llavero_guardar", { cuenta: LLAVERO_WEBDAV, clave: clave }); return true; } catch (e) { return false; }
   }
   async function llaveroLeer() {
     if (!esTauri()) return null;
-    try { return await invocarTauri("llavero_leer", {}); } catch (e) { return null; }
+    try { return await invocarTauri("llavero_leer", { cuenta: LLAVERO_WEBDAV }); } catch (e) { return null; }
   }
   async function llaveroBorrar() {
     if (!esTauri()) return;
-    try { await invocarTauri("llavero_borrar", {}); } catch (e) {}
+    try { await invocarTauri("llavero_borrar", { cuenta: LLAVERO_WEBDAV }); } catch (e) {}
   }
   function ponerClaveAcceso(plano) {
     claveAcceso = plano;

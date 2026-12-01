@@ -382,6 +382,23 @@
           <div class="fila"><button class="btn btn-primario" type="button" id="btn-importar" data-l10n-es="Importar" data-l10n-en="Import" data-l10n-zh="导入">Importar</button><input type="file" id="archivo-importar" accept=".json" hidden></div>
           <div class="fila"><button class="btn btn-peligro" type="button" id="btn-reset-fabrica" data-l10n-es="Restablecer de fábrica" data-l10n-en="Factory reset" data-l10n-zh="恢复出厂设置" data-l10n-title-es="Borrar los datos y la configuración de este equipo" data-l10n-title-en="Erase this device's data and settings" data-l10n-title-zh="清除此设备的数据和设置">Restablecer de fábrica</button></div>
         </section>
+        <section class="card card--ancho" id="google-card">
+          <h2><svg class="icono" aria-hidden="true"><use href="#i-sync"/></svg><span data-l10n-es="Google" data-l10n-en="Google" data-l10n-zh="Google">Google</span></h2>
+          <p class="muted sync-estado" id="google-estado" data-l10n-es="Sin conectar. Mimo leerá tu calendario y tus tareas." data-l10n-en="Not connected. Mimo will read your calendar and tasks." data-l10n-zh="未连接。Mimo 将读取你的日历和任务。">Sin conectar. Mimo leerá tu calendario y tus tareas.</p>
+          <p class="muted google-nota" data-l10n-es="Mimo lee tu calendario y tus tareas. No escribe nada en Google: lo que edites aquí se queda aquí." data-l10n-en="Mimo reads your calendar and tasks. It writes nothing to Google: what you edit here stays here." data-l10n-zh="Mimo 读取你的日历和任务，不会向 Google 写入任何内容：在这里修改的内容保留在这里。">Mimo lee tu calendario y tus tareas. No escribe nada en Google: lo que edites aquí se queda aquí.</p>
+          <div class="fila google-acciones">
+            <button class="btn btn-primario" type="button" id="google-conectar" data-l10n-es="Conectar con Google" data-l10n-en="Connect to Google" data-l10n-zh="连接 Google">Conectar con Google</button>
+            <button class="btn" type="button" id="google-desconectar" hidden data-l10n-es="Desconectar" data-l10n-en="Disconnect" data-l10n-zh="断开连接">Desconectar</button>
+            <span class="sync-pista" id="google-pista"></span>
+          </div>
+          <div class="google-manual" id="google-manual" hidden>
+            <p class="muted" data-l10n-es="Se abrió una pestaña de Google. Si el navegador no vuelve solo, copia la dirección completa de la barra y pégala aquí." data-l10n-en="A Google tab opened. If the browser does not come back on its own, copy the full address from the bar and paste it here." data-l10n-zh="已打开 Google 标签页。若浏览器未能自动返回，请复制地址栏中的完整地址并粘贴到这里。">Se abrió una pestaña de Google. Si el navegador no vuelve solo, copia la dirección completa de la barra y pégala aquí.</p>
+            <a class="google-url" id="google-url" target="_blank" rel="noopener" hidden></a>
+            <label class="campo"><span data-l10n-es="Dirección de vuelta" data-l10n-en="Return address" data-l10n-zh="返回地址">Dirección de vuelta</span>
+              <textarea class="entrada" id="google-callback" rows="2" spellcheck="false" placeholder="http://127.0.0.1:53682/callback?code=…&amp;state=…" data-l10n-ph-es="http://127.0.0.1:53682/callback?code=…&amp;state=…" data-l10n-ph-en="http://127.0.0.1:53682/callback?code=…&amp;state=…" data-l10n-ph-zh="http://127.0.0.1:53682/callback?code=…&amp;state=…"></textarea></label>
+            <button class="btn btn-primario" type="button" id="google-usar" data-l10n-es="Usar esta dirección" data-l10n-en="Use this address" data-l10n-zh="使用此地址">Usar esta dirección</button>
+          </div>
+        </section>
         <section class="card card--ancho" id="sync-card">
           <h2><svg class="icono" aria-hidden="true"><use href="#i-sync"/></svg><span data-i18n="aj.sync">Sincronización</span></h2>
           <p class="muted sync-estado" id="sync-estado">Sin configurar. Elige un modo para llevar tus datos a otro equipo.</p>
@@ -787,6 +804,8 @@
 <script src="js/bloques/estudio/bloque.js"></script>
 <script src="js/bloques/progreso/vista.js"></script>
 <script src="js/bloques/progreso/bloque.js"></script>
+<script src="js/clientes.js"></script>
+<script src="js/google/auth.js"></script>
 <script src="js/almacen.js"></script>
 <script src="js/shell.js"></script>
 <script src="js/sync.js"></script>
