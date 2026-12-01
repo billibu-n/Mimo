@@ -3,8 +3,10 @@
 **Estado:** evaluación y diseño, con alcance decidido. No hay código de la integración.
 **Fecha:** 2026-12-01 · **Rama:** `t/google-sync-propuesta` (desde `t/apariencia-legible`, `13e3fa3`).
 **Decisiones del dueño (2026-12-01):** solo **lectura** (no se escribe en Google por ahora);
-calendarios y etiquetas traen **interruptor** para apagarlos y prenderlos; al desconectar, **lo
-importado se queda**.
+**interruptor en calendarios, etiquetas y eventos sueltos**; lo importado **se puede editar dentro
+de Mimo** sin tocar Google; **identidad estable** para que reimportar no resucite lo borrado, con
+elección entre «traer lo nuevo» y «sincronización limpia»; al desconectar, **lo importado se
+queda**.
 **Qué se leyó:** `app/js/sync.js`, `docs/SINCRONIZACION.md`, `docs/CONECTAR-NUBE.md`,
 `escritorio/src-tauri/src/main.rs` (puente HTTP, escucha de OAuth, llavero), `app/js/esquema.js`,
 `app/js/shell.js` (eventos, categorías, tareas), `packaging/flatpak/cl.mimo.escritorio.yml`, los
@@ -41,17 +43,18 @@ se tocó una línea de la app.
    (con su color y su casilla) es el nivel de arriba y la «etiqueta» de evento (`eventLabelId`,
    hasta 200 por calendario) el de abajo. Festivos y cumpleaños son calendarios de solo lectura.
    Mimo tiene categorías (`eventoTipos`) con color automático; hay que darles color propio y
-   añadir el segundo nivel.
-6. **Con solo lectura, el alcance se encoge y el riesgo también.** No hay que escribir en Google,
-   así que se piden cuatro permisos de lectura, no seis; no hay conflictos de ida y vuelta ni
-   lápidas que cuidar, y el peor daño posible es «lo veo distinto», nunca «lo borré sin querer».
-   Lo que Mimo importe se pinta **de solo lectura**, con un botón «copiar a Mimo» para quien
-   quiera editarlo.
+   añadir el segundo nivel. Y cada nivel —calendario, etiqueta y **evento suelto**— necesita su
+   interruptor para apagarlo y prenderlo, como ya lo tienen los ramos.
+6. **Solo lectura no quiere decir «no editable».** Google no se toca, pero dentro de Mimo el
+   evento importado se edita como cualquiera: el cambio queda local, marcado, y el sondeo no lo
+   pisa. Lo que sí hay que resolver es la **identidad**: con una clave estable por elemento, Mimo
+   sabe qué ya trajo, qué borraste tú y qué cambió allá — y no vuelve a aparecer lo borrado ni se
+   duplica nada al reimportar (§5.4).
 
 **Recomendación:** hacerlo, por etapas y en este orden: autenticación de escritorio → lectura de
-Calendario (con interruptores) → lectura de Tareas. La escritura queda fuera hasta que se pida
-expresamente. La verificación de Google se pide solo si algún día conecta gente fuera de la lista
-de prueba (§0.1); no bloquea nada mientras tanto.
+Calendario (interruptores en los tres niveles e identidad) → lectura de Tareas. Escribir en Google
+queda fuera hasta que se pida expresamente. La verificación de Google se pide solo si algún día
+conecta gente fuera de la lista de prueba (§0.1); no bloquea nada mientras tanto.
 
 ### 0.1 Dos permisos que no son el mismo (y por qué se confunden)
 
@@ -79,6 +82,38 @@ Y si algún día se quiere evitar ese trámite del todo, está la variante «tra
 cada usuario registra su proyecto y su `client_id`. Es más trabajo por usuario, pero cero trámite
 para el proyecto.
 
+### 0.2 «¿Y por qué hace falta un proyecto de Google Cloud si solo quiero sincronizar?»
+
+Es la pregunta razonable, y la respuesta es que **Google no entrega los datos de una cuenta sin
+saber qué aplicación se los está pidiendo**. Ese «quién» es el `client_id`: un identificador que se
+crea una vez en un proyecto de Google Cloud (gratis, sin tarjeta) y que después viaja dentro del
+programa. No es una cuenta nueva, ni un servidor, ni un servicio que se pague.
+
+**Evolution y Thunderbird hacen exactamente lo mismo; lo que pasa es que el trámite ya está hecho
+y escondido.** GNOME registró un cliente de Google y lo despacha en `gnome-online-accounts`; cuando
+ese cliente se rompe, la gente lo arregla copiando el de GNOME al suyo — así se ve en los informes
+de KDE ([bug 480779](https://bugs.kde.org/show_bug.cgi?id=480779)). Thunderbird lleva el cliente de
+Mozilla. Ninguno de los dos le pide nada al usuario porque alguien ya hizo el registro por ellos.
+Mimo, al ser una app independiente, tiene que hacerlo una vez y ya.
+
+**Y no hay atajo por CalDAV.** Se podría pensar que conectarse «como Evolution» con usuario y
+contraseña evita todo esto, pero la guía de CalDAV de Google lo dice explícito: el servidor
+*«refuses to authenticate a request unless it arrives over HTTPS with OAuth 2.0»*, y para eso pide
+**Client ID y Client Secret** ([guía de CalDAV](https://developers.google.com/workspace/calendar/caldav/v2/guide)).
+O sea: el proyecto hace falta igual, y encima CalDAV no cubre Tareas.
+
+**En la práctica, para Mimo:**
+
+| Quién | Qué hace | Cuánto |
+|---|---|---|
+| El dueño del proyecto | Crea el proyecto, habilita dos APIs, crea el cliente «Desktop app» y pega el `client_id` en `app/js/clientes.js` | 20 minutos, una vez, gratis |
+| Cada usuario | Pulsa «Conectar con Google», elige su cuenta y acepta | Dos clics |
+| Nadie | Servidores, cuentas de servicio, tarjetas | — |
+
+La única vía que no pide proyecto es el **ICS secreto** de un calendario público (§3, opción C):
+solo lectura de eventos, sin tareas, sin etiquetas y sin poder elegir qué calendarios. Sirve para
+festivos; no para lo que se quiere aquí.
+
 ---
 
 ## 1. Alcance y supuestos
@@ -101,12 +136,14 @@ Google.
 | S3 | Se importa una ventana de fechas: 90 días atrás y 365 adelante, configurable | Sin ventana, el primer `events.list` puede traer años de historia y el teléfono tarda |
 | S4 | Las recurrencias se **expanden** a instancias (`singleEvents=true`) y se recuerda la serie | El evento de Mimo no tiene `recurrence`; expandir es lo que ya hace el calendario con los ramos |
 | S5 | **No se escribe en Google.** Nada de `insert`, `patch`, `delete`, `tasks.insert` | Decisión del dueño: la lectura alcanza; sin escritura no hay conflicto de ida y vuelta |
-| S6 | Todo lo importado se pinta **de solo lectura**, con «copiar a Mimo» para editarlo | Si se dejara editar y el sondeo pisara el cambio, sería una pérdida silenciosa |
+| S6 | Los elementos importados **se editan dentro de Mimo**; el cambio queda local y no viaja a Google | Decisión del dueño. El sondeo no pisa lo editado: lo marca y avisa (§5.4) |
 | S7 | La sincronización es por sondeo: al abrir la app y cada 30 minutos con la ventana visible | Google no ofrece push sin un webhook HTTPS propio (ver §2.2) |
 | S8 | El `client_id` es público, compartido y vive en `app/js/clientes.js` | Es la práctica de las apps de escritorio y lo que ya prevé `docs/CONECTAR-NUBE.md` |
 | S9 | Al desconectar, **lo importado se queda** como dato local, sin vínculo; borrarlo es una acción aparte | Decisión del dueño; borrar datos por defecto es destructivo y no se puede deshacer |
-| S10 | Cada calendario y cada etiqueta importada trae su interruptor (apagado/prendido), y se recuerda | Es lo que ya hacen los ramos (`estado.calRamosOcultos`); el dueño lo pidió explícito |
+| S10 | Interruptor en **tres niveles**: calendario, etiqueta y evento suelto; y lista, para las tareas | Es lo que ya hacen los ramos (`estado.calRamosOcultos`); el dueño lo pidió explícito |
 | S11 | Festivos y cumpleaños se importan con el interruptor **apagado** por defecto | Llenan el mes de cosas que no son del usuario; se prenden cuando molesta lo contrario |
+| S12 | La identidad de un elemento es `(calendario, id de Google)` —o `(lista, id)`—, no su contenido | Es lo único estable si el título cambia: sin eso, reimportar duplica o resucita lo borrado |
+| S13 | Al reimportar, por defecto se **trae lo nuevo**; la **sincronización limpia** es una acción explícita | Lo limpio borra trabajo del usuario: nunca como opción por defecto |
 
 ---
 
@@ -371,18 +408,21 @@ event (con start/end, colorId, …) ─────►  estado.eventos          
    barra lateral, como segundo grupo dentro de su categoría, con casilla para ocultar. Sin este
    nivel, dos eventos del mismo calendario con etiquetas distintas se verían iguales: es
    exactamente lo que el usuario pidió conservar.
-3. **Solo lectura, para todo lo importado.** No solo festivos y cumpleaños: cualquier evento que
-   venga de Google se pinta con candado y no abre el formulario de edición. En su lugar, la ficha
-   ofrece **«Abrir en Google»** (`htmlLink`) y **«Copiar a Mimo»**, que crea un evento propio
-   editable y deja el original donde está. Es la consecuencia de S5: si se dejara editar y el
-   sondeo pisara el cambio, el usuario perdería trabajo sin enterarse.
-4. **Interruptor por calendario y por etiqueta.** Cada categoría importada se pinta como botón con
-   `aria-pressed`, igual que los ramos (`estado.calRamosOcultos` → `estado.calTiposOcultos`), y
-   cada etiqueta con el suyo (`estado.calEtiquetasOcultas`). Apagar un calendario esconde sus
-   eventos de las cinco vistas sin borrar nada y sin volver a pedir permiso; prenderlo los trae de
-   vuelta al instante. **Hoy las categorías se listan con su cuenta pero no se pueden apagar**
-   (`pintarTiposCalendario` las pinta como `<span>`); los ramos sí. Esa asimetría se arregla en
-   E2, y es lo que pidió el dueño.
+3. **Se edita dentro de Mimo, y Google no se entera.** El evento importado abre el formulario
+   normal: se puede cambiar el título, la hora, la nota, la categoría. El cambio queda en Mimo y se
+   marca como propio (`editado: true`); el sondeo no lo pisa (§5.4). La ficha agrega dos botones:
+   **«Abrir en Google»** (`htmlLink`), para editarlo allá, y **«Duplicar como propio»**, para
+   soltarlo del vínculo y quedarse con una copia independiente.
+4. **Interruptor en tres niveles.** Como los ramos, cada elemento se prende y se apaga sin borrar
+   nada:
+   - **calendario** (`estado.calTiposOcultos`): apaga todos sus eventos de una vez;
+   - **etiqueta** (`estado.calEtiquetasOcultas`): apaga solo las de esa etiqueta;
+   - **evento suelto** (`estado.calEventosOcultos`, por `id` local): ese partido de fútbol que
+     aparece todas las semanas.
+
+   Los tres se recuerdan y son la forma de que la importación no ensucie la vista. **Hoy las
+   categorías se listan con su cuenta pero no se pueden apagar** (`pintarTiposCalendario` las pinta
+   como `<span>`); los ramos sí. Esa asimetría se arregla en E2, y es lo que pidió el dueño.
 5. **Campos nuevos del evento**: `fechaFin` (para eventos de varios días, típico en vacaciones y
    festivos), `horaFin` (Google siempre tiene `end`), `lugar` (`location`), `etiqueta`, `google`
    (`{id, calendario, updated, etag, serie, inicioSerie}`). `nota` = `description`; `titulo` = `summary`.
@@ -404,8 +444,8 @@ event (con start/end, colorId, …) ─────►  estado.eventos          
 
 | Calendario | `id` | Trato en Mimo |
 |---|---|---|
-| Festivos (Chile) | p. ej. `es.cl#holiday@group.v.calendar.google.com`; la regla es el sufijo `#holiday@group.v.calendar.google.com` | Categoría de solo lectura, con el interruptor **apagado** al importar; los eventos duran el día entero |
-| Cumpleaños | `addressbook#contacts@group.v.calendar.google.com` | Categoría de solo lectura, interruptor **apagado** al importar; los eventos traen `eventType: "birthday"` y `birthdayProperties`; se pintan con un icono de tarta y sin hora |
+| Festivos (Chile) | p. ej. `es.cl#holiday@group.v.calendar.google.com`; la regla es el sufijo `#holiday@group.v.calendar.google.com` | Categoría con el interruptor **apagado** al importar; los eventos duran el día entero. Se pueden editar, pero editar un festivo solo cambia tu copia |
+| Cumpleaños | `addressbook#contacts@group.v.calendar.google.com` | Categoría con interruptor **apagado** al importar; los eventos traen `eventType: "birthday"` y `birthdayProperties`; se pintan con un icono de tarta y sin hora |
 | Del usuario | cualquier otro | Categoría normal, escribible si `accessRole` es `owner`/`writer` |
 | Suscripción ICS / compartido | `…@import.calendar.google.com` o `accessRole: reader` | Solo lectura |
 
@@ -419,7 +459,7 @@ event (con start/end, colorId, …) ─────►  estado.eventos          
 | `end.date` / `end.dateTime` | `fechaFin` (+ `horaFin`) | `end` es exclusivo: para un evento de un día `end.date` es el día siguiente, se guarda **solo si** supera el inicio |
 | `description` | `nota` | Markdown de Mimo; el texto de Google es plano y se conserva tal cual |
 | `location` | `lugar` | Campo nuevo, solo se muestra en la ficha |
-| `status: "cancelled"` | — | Se quita de Mimo en el sondeo; una copia hecha con «Copiar a Mimo» no se toca (§5.4) |
+| `status: "cancelled"` | — | Se quita de Mimo en el sondeo; lo «duplicado como propio» no se toca (§5.4) |
 | `eventLabelId` | `etiqueta` | Se resuelve contra `eventoEtiquetas` de ese calendario |
 | `colorId` (1–11, legado) | color de la etiqueta o de la categoría | Solo si no hay `eventLabelId`; se traduce con `colors.get` |
 | `recurringEventId` | `google.serie` | Anti-duplicado |
@@ -448,26 +488,55 @@ event (con start/end, colorId, …) ─────►  estado.eventos          
 
 Con esto, una tarea importada conserva lo que la define: **título, estado y fecha de cierre, fecha
 de vencimiento, nota, jerarquía y la lista de origen**. Las tareas importadas también son de solo
-lectura; «Copiar a Mimo» las convierte en una tarea propia donde sí se puede poner prioridad,
-repetición y hora. Cada lista (`tareasListas`) trae su interruptor, como los calendarios.
+lectura en el sentido de que no se suben: se editan dentro de Mimo como cualquier otra tarea.
+«Duplicar como propia» las suelta del vínculo para ponerles prioridad, repetición y hora sin que el
+sondeo las toque. Cada lista (`tareasListas`) trae su interruptor, y cada tarea importada el suyo
+(`estado.tareasOcultas`), como los calendarios.
 
-### 5.4 Conflictos, borrados y cursores
+### 5.4 Identidad, borrados y reimportación
 
-| Pieza | Dónde vive | Por qué |
+Esta es la parte que decide si la sincronización se siente bien o se siente rota. El dueño lo dijo
+con todas las letras: *«debe tener una identidad, tal que si se vuelve a importar no se vuelva a
+añadir lo borrado»*.
+
+**La identidad.** Un elemento importado no se reconoce por su título ni por su fecha —eso cambia—
+sino por la clave `(calendario, id de Google)` para eventos y `(lista, id)` para tareas. Esa clave
+vive en el propio elemento (`google: {calendario, id, etag, updated}`) y el `id` local de Mimo se
+**conserva** entre reimportaciones, cosa de que los interruptores por evento y el panel no pierdan
+la selección.
+
+**Qué hace cada reimportación**, por caso:
+
+| Situación | Qué hace Mimo | Por qué |
 |---|---|---|
-| `google: {id, calendario, etag, updated}` en cada evento/tarea | en el propio elemento (viaja en el snapshot) | Otro equipo restaurado desde el respaldo reconoce lo mismo y no duplica |
-| Cursor `syncToken` por calendario, `updatedMin` por lista | **solo en el equipo** (`mimo.google.v1`) | Es estado de sesión de esta máquina; viajar solo confunde |
-| Lista de lo que ya no está en Google | en el equipo, con fecha | Un evento borrado en Google (o cancelado) se quita de Mimo en el siguiente sondeo |
+| El elemento ya existe y no lo tocaste | Actualiza los campos con lo de Google | Es lo esperado: Google es la fuente |
+| El elemento ya existe y **lo editaste** | **No lo pisa.** Lo marca «cambió en Google» y ofrece «ver la versión de Google» y «volver a la de Google» | El trabajo del usuario manda (S6) |
+| El elemento ya existe y lo **apagaste** con su interruptor | Sigue apagado; actualiza los datos por debajo | Apagar es de vista, no de datos |
+| Lo **borraste en Mimo** | No vuelve a aparecer: la clave queda en `estado.google.olvidados` | Es la petición literal del dueño |
+| Lo **borraste en Google** (o `status: cancelled`) | Se quita de Mimo, avisando si estaba editado | Google es la fuente; lo copiado con «Duplicar» no se toca |
+| Es **nuevo** | Se crea con un `id` local nuevo | — |
 
-Con solo lectura **no hay conflictos ni lápidas**: el usuario no puede editar el original, así que
-no hay dos versiones que reconciliar. Lo único que se resuelve es «esto desapareció en Google» →
-se quita de Mimo (o se desvincula, si el usuario lo copió antes con «Copiar a Mimo», que es un
-elemento local distinto). El `etag` y el `updated` se guardan igual, pero solo para no repintar de
-más y para detectar cambios sin traer todo.
+**Los tombstones viajan.** `estado.google.olvidados` es una lista de claves con fecha que entra en
+el snapshot: si se restaura un respaldo en otro equipo, lo borrado no resucita. Se poda sola (se
+guardan los últimos 1 000) y la tarjeta ofrece «olvidar la lista de borrados» para quien quiera
+empezar de cero.
 
-El primer `events.list` no lleva `syncToken`, y si Google responde `410 GONE` (cursor viejo) se
-hace una sincronización completa de la ventana y se reconstruyen los cursores. Es el único caso
-que puede tardar; se muestra con una barra y no bloquea la app.
+**Sincronización limpia.** Cuando ya hay algo importado —al reconectar tras desconectar, al cambiar
+de cuenta o al pulsar «sincronizar todo»— la tarjeta **pregunta** qué hacer. Si es la primera vez no
+hay nada que preguntar. Los dos caminos:
+
+| Opción | Qué hace | Cuándo |
+|---|---|---|
+| **Traer lo nuevo** (por defecto) | Respeta borrados, ediciones y apagados; suma lo que falte | Siempre que no haya un desastre |
+| **Sincronización limpia** | Borra los elementos importados (no los «duplicados como propios»), vacía `olvidados` y los cursores, y vuelve a importar la ventana completa | Cuando el usuario quiera partir de cero |
+
+La limpieza pide confirmación con el número exacto de elementos que se van a borrar y **no** toca
+lo que ya es de Mimo. Nunca es la opción por defecto (S13).
+
+**Cursores y `410`.** El primer `events.list` no lleva `syncToken`; si Google responde `410 GONE`
+(cursor viejo) se hace una importación completa de la ventana y se reconstruyen los cursores. El
+`updatedMin` de Tareas cumple el mismo papel. Es el único caso que puede tardar; se muestra con una
+barra y no bloquea la app.
 
 ---
 
@@ -481,22 +550,23 @@ existen**: son el criterio de cierre de cada etapa, no una medida hecha.
 |---|---|---|
 | **E0. Registro** (sin código) | Proyecto, APIs, consentimiento, cliente Desktop, `clientes.js` | `gate-google-config` lee que el `client_id` está y que los permisos declarados son exactamente los cuatro de lectura |
 | **E1. Autenticación** | `app/js/google/auth.js`: PKCE, `state`, loopback, intercambio, refresco serializado, llavero (con el arreglo de §2.4), revocación, tarjeta en Ajustes | `gate-google-auth` con un `/token` falso: autoriza, guarda en llavero, refresca al 401, revoca al desconectar y no deja tokens en `localStorage` |
-| **E2. Calendario (lectura)** | `app/js/google/calendario.js`: `calendarList`, etiquetas, eventos de la ventana, categorías con color, candado e **interruptor**, `fechaFin`/`horaFin`, cursores, sondeo | `gate-google-calendario`: importa un juego fijo (festivo, cumpleaños, evento con etiqueta, evento de tres días, serie) y comprueba campos, colores, candado, que apagar y prender un calendario o una etiqueta cambia los eventos a la vista sin borrar nada, y que reimportar no duplica |
-| **E3. Tareas (lectura)** | `app/js/google/tareas.js`: listas con interruptor, tareas, `due` sin desfase, `parent`, `hidden`, «hecha», chip de lista | `gate-google-tareas`: importa dos listas con subtareas y completadas; comprueba estado, fecha, jerarquía y lista, que apagar una lista la esconde del tablero, que la tarea importada no se pueda editar y que «Copiar a Mimo» sí deje editarla |
+| **E2. Calendario (lectura)** | `app/js/google/calendario.js`: `calendarList`, etiquetas, eventos de la ventana, categorías con color e **interruptor en los tres niveles**, identidad y tombstones, edición local que el sondeo no pisa, «traer lo nuevo» / «sincronización limpia», `fechaFin`/`horaFin`, cursores | `gate-google-calendario`: importa un juego fijo (festivo, cumpleaños, evento con etiqueta, evento de tres días, serie) y comprueba campos y colores; apaga y prende calendario, etiqueta y evento suelto; borra uno, reimporta y **no vuelve**; edita uno, reimporta y **conserva la edición**; y la limpieza borra lo importado sin tocar lo duplicado |
+| **E3. Tareas (lectura)** | `app/js/google/tareas.js`: listas y tareas con interruptor, `due` sin desfase, `parent`, `hidden`, «hecha», chip de lista, identidad y tombstones | `gate-google-tareas`: importa dos listas con subtareas y completadas; comprueba estado, fecha, jerarquía y lista; apaga una lista y una tarea; borra una, reimporta y no vuelve; edita una y se conserva |
 | **E4. Escritura** | **Fuera de esta propuesta.** Queda anotada para el día que se pida: `events.insert/patch/delete`, `tasks.insert/patch`, conflictos, lápidas, `eventLabelVersion=1` | — |
 | **E5. Opcionales** | ICS de solo lectura sin cuenta; segunda cuenta; `batch`; Drive como transporte del snapshot reusando esta autenticación | Cada uno su gate, o no entra |
 
 **Coste estimado** (por orden de magnitud, no promesa): E1 dos días, E2 tres, E3 dos. La app no
 cambia de forma: todo es aditivo sobre `prefs`, `eventoTipos`, `eventos` y `tareas`.
 
-**Qué cambia con solo lectura, en concreto:**
+**Qué implica no escribir en Google, en concreto:**
 
-- Desaparecen los conflictos de ida y vuelta, las lápidas y el `If-Match`: no hay nada que subir,
-  así que el peor caso es «lo veo distinto», nunca «lo pisé».
-- El botón de cada elemento importado es **«Abrir en Google»** (`htmlLink`) para editarlo allá, y
-  **«Copiar a Mimo»** para quedarse con una copia editable. Editar el original, no.
-- El interruptor de categorías y etiquetas (§5.1) deja de ser una comodidad y pasa a ser la forma
-  de que la importación no ensucie la vista.
+- No hay que subir nada: el peor caso es «lo veo distinto», nunca «lo pisé en Google».
+- Lo importado **se edita en Mimo** y el sondeo no lo pisa; la ficha ofrece «Abrir en Google» para
+  editarlo allá y «Duplicar como propio» para soltarlo del vínculo.
+- La identidad y los tombstones (§5.4) son lo que evita que reimportar duplique o resucite lo
+  borrado; la limpieza es una acción explícita, nunca el camino por defecto.
+- El interruptor de calendarios, etiquetas y eventos sueltos (§5.1) es lo que hace que una
+  importación grande no ensucie la vista.
 
 ---
 
@@ -507,14 +577,16 @@ cambia de forma: todo es aditivo sobre `prefs`, `eventoTipos`, `eventos` y `tare
 | 1 | Verificación de permisos sensibles rechazada o lenta | Media | Alto | Probar con cuenta propia mientras tanto; permisos mínimos y justificación honesta; el vídeo se graba con la app real |
 | 2 | Token de 7 días en «Prueba» | Alta | Medio | Tratar `invalid_grant` como «vuelve a conectar»; publicar cuanto antes |
 | 3 | El `client_id` es público y un fork consume la cuota | Media | Bajo | Cuotas por proyecto en la consola; vigilancia; es el mismo riesgo ya asumido para Drive |
-| 4 | Dos sincronizaciones a la vez (snapshot + Google) duplican elementos | Media | Medio | Google es opt-in; los vínculos viajan en el elemento y el vínculo evita duplicar; gate que mezcla las dos. Al ser solo lectura, no hay quién pise a quién |
+| 4 | Dos sincronizaciones a la vez (snapshot + Google) duplican elementos | Media | Medio | Google es opt-in; los vínculos viajan en el elemento y el vínculo evita duplicar; gate que mezcla las dos. Como no se escribe en Google, no hay quién pise a quién |
 | 5 | Desfase de un día en `due` de Tareas | Alta si se usa `Date` | Medio | Cortar la cadena `YYYY-MM-DD` y probarlo en zona Chile (UTC−3/−4) en el gate |
 | 6 | Eventos de varios días y zonas horarias | Alta | Medio | `fechaFin`/`horaFin`; guardar hora de pared; gate con un evento que cruza el cambio de hora |
 | 7 | Recurrencias que se reimportan y duplican | Media | Alto | `recurringEventId` + `originalStartTime` como clave del vínculo |
 | 8 | Google cambia la API (Tasks v1 es veterana) | Baja | Medio | Capa `api.js` fina y con contrato propio; si cambia, se toca un archivo |
 | 9 | Fuga de tokens por respaldo o snapshot | Baja | Alto | Tokens solo en llavero/sesión; `gate-google-auth` escanea el estado y el respaldo buscando cadenas de token |
 | 10 | El usuario cree que Mimo «sube todo» a Google | Media | Medio | La tarjeta dice, en una línea: «Mimo lee tu calendario y tus tareas; no escribe nada». El botón «Abrir en Google» deja claro dónde se edita |
-| 13 | El usuario edita un evento importado y el sondeo le pisa el cambio | Baja con S6 | Alto si pasara | No se puede editar lo importado: candado y «Copiar a Mimo». El gate intenta editar y comprueba que no se puede |
+| 13 | El usuario edita un evento importado y el sondeo le pisa el cambio | Media | Alto | Bandera `editado`: lo editado no se sobrescribe, se avisa y se ofrece volver a la versión de Google. El gate lo comprueba reimportando |
+| 14 | Reimportar resucita lo borrado o duplica elementos | Media | Alto | Clave `(calendario, id)` + `estado.google.olvidados`; el gate borra, reimporta y verifica que no vuelve |
+| 15 | Los tombstones crecen sin control | Baja | Bajo | Poda a los últimos 1 000 y botón «olvidar la lista de borrados» |
 | 11 | El llavero no existe (Linux mínimo, contenedor) | Media | Bajo | Respaldo cifrado ya implementado; la tarjeta lo dice |
 | 12 | Ruido: 200 etiquetas × 20 calendarios en la barra lateral | Media | Medio | Etiquetas solo del calendario abierto, y plegadas por defecto |
 
@@ -522,8 +594,10 @@ cambia de forma: todo es aditivo sobre `prefs`, `eventoTipos`, `eventos` y `tare
 
 ## 8. Decisiones que quedan pendientes (para el dueño)
 
-**Ya decidido (2026-12-01):** solo lectura; interruptores por calendario, etiqueta y lista; al
-desconectar se queda lo importado; festivos y cumpleaños apagados al importar.
+**Ya decidido (2026-12-01):** solo lectura (nada se escribe en Google); interruptores por
+calendario, etiqueta, evento suelto y lista; lo importado se edita dentro de Mimo; identidad estable
+con «traer lo nuevo» o «sincronización limpia»; al desconectar se queda lo importado; festivos y
+cumpleaños apagados al importar.
 
 Quedan abiertas:
 
@@ -539,7 +613,7 @@ Quedan abiertas:
    como una etapa propia (E4 en la versión anterior de este documento) y suma dos permisos.
 4. **¿La ventana de fechas por defecto (90 atrás / 365 adelante) sirve?** Es configurable; si el
    calendario del usuario tiene mucho pasado, se puede subir o bajar.
-5. **¿«Copiar a Mimo» copia también la serie completa o solo la instancia?** Propuesta: solo la
+5. **¿«Duplicar como propio» copia la serie completa o solo la instancia?** Propuesta: solo la
    instancia que se está mirando; copiar series es otra conversación.
 6. **¿Se ofrece también el ICS sin cuenta?** Es barato (solo lectura de festivos) y sirve de
    demostración sin papeleo. Recomendación: sí, como E5.
@@ -552,8 +626,8 @@ Quedan abiertas:
 
 ## 9. Lo que esta propuesta no hace
 
-- **No escribe en Google**: no crea, no edita y no borra eventos ni tareas allá. Todo lo que llega
-  se pinta de solo lectura, con «Copiar a Mimo» y «Abrir en Google».
+- **No escribe en Google**: no crea, no edita y no borra eventos ni tareas allá. Lo importado se
+  edita dentro de Mimo (local), con «Abrir en Google» y «Duplicar como propio» a mano.
 - No promete ida y vuelta perfecta: los campos que Google no tiene quedan locales y se dice.
 - No usa push ni sincroniza con la app cerrada.
 - No toca el motor de snapshot ni el cifrado de `sync.js`.
