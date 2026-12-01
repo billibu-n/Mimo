@@ -1,0 +1,537 @@
+# Propuesta: sincronización con Google (Calendario y Tareas)
+
+**Estado:** evaluación y diseño. No hay código de la integración.
+**Fecha:** 2026-12-01 · **Rama:** `t/google-sync-propuesta` (desde `t/apariencia-legible`, `13e3fa3`).
+**Qué se leyó:** `app/js/sync.js`, `docs/SINCRONIZACION.md`, `docs/CONECTAR-NUBE.md`,
+`escritorio/src-tauri/src/main.rs` (puente HTTP, escucha de OAuth, llavero), `app/js/esquema.js`,
+`app/js/shell.js` (eventos, categorías, tareas), `packaging/flatpak/cl.mimo.escritorio.yml`, los
+gates `gate-sync`, `gate-webdav`, `gate-arquitectura` y los documentos de descubrimiento de las dos
+APIs de Google.
+**Qué se midió:** CORS real desde `file://` con Chromium (ver §10.1), los permisos exigidos por
+cada método según el documento de descubrimiento de Google (§10.2), y las cuotas y reglas de
+publicación de Google (§2.2).
+**Qué no se hizo:** no se creó ningún proyecto en Google Cloud, no se autorizó ninguna cuenta y no
+se tocó una línea de la app.
+
+---
+
+## 0. Resumen para decidir
+
+1. **La autenticación ya está a medio construir y lo que falta es poco.** Mimo ya tiene el puente
+   HTTP nativo (`http_pedir`), la escucha de un solo uso en `127.0.0.1` (`oauth_escucha` /
+   `oauth_espera`) y los comandos del llavero. La página todavía no las llama: están hechas para
+   el conector de nube que quedó pendiente. El flujo de Google cabe entero ahí, sin servidor.
+2. **El muro no es técnico, es de papeleo.** Calendario y Tareas usan permisos **sensibles**: en
+   estado «Prueba» Google caduca el token de refresco **a los 7 días** y solo deja cien cuentas de
+   prueba. Para que el dueño no reautorice cada semana hay que publicar la pantalla de
+   consentimiento y pasar la verificación de permisos sensibles (vídeo, política de privacidad y
+   justificación de cada permiso). No hay auditoría CASA: eso es solo para los permisos
+   restringidos, y Calendario y Tareas no lo son.
+3. **El navegador (`file://`) no puede recibir la redirección**, pero el CORS no estorba: medí que
+   Google responde `Access-Control-Allow-Origin: null`, así que una página `file://` sí puede
+   llamar a las APIs. Lo que falta es quién escuche en `127.0.0.1`. Sin app de escritorio queda
+   pegar a mano la dirección de vuelta. Es feo y funciona; el camino bueno es el escritorio.
+4. **Google no es «un archivo» como WebDAV.** El motor de sincronización de Mimo mueve el estado
+   entero; Google se mueve por elementos (un evento, una tarea) con `etag` y cursores. Hacen falta
+   dos pistas de sincronización distintas que comparten la autenticación, no una sola.
+5. **El calendario de Google tiene dos niveles de taxonomía y Mimo uno.** En Google, el «calendario»
+   (con su color y su casilla) es el nivel de arriba y la «etiqueta» de evento (`eventLabelId`,
+   hasta 200 por calendario) el de abajo. Festivos y cumpleaños son calendarios de solo lectura.
+   Mimo tiene categorías (`eventoTipos`) con color automático; hay que darles color propio y
+   añadir el segundo nivel.
+
+**Recomendación:** hacerlo, por etapas y en este orden: autenticación de escritorio → lectura de
+Calendario → lectura de Tareas → escritura. La verificación de Google se pide en paralelo a la
+etapa 2, porque es el único paso con plazo humano (días o semanas) y no bloquea el desarrollo:
+mientras la pantalla esté en «Prueba» el dueño puede probar con su cuenta y reautorizar cada
+semana.
+
+---
+
+## 1. Alcance y supuestos
+
+**Dentro:** una cuenta de Google por equipo; importar y (más adelante) escribir Calendario y
+Tareas; etiquetas, festivos y cumpleaños; tokens en el llavero del sistema; panel en Ajustes;
+apagado y borrado completo.
+
+**Fuera:** Google Drive como transporte del snapshot (ya tiene su propio documento en
+`docs/CONECTAR-NUBE.md`), Gmail, Contactos, varias cuentas a la vez, sincronización en segundo
+plano con la app cerrada, notificaciones push desde Google.
+
+**Supuestos** (donde no había especificación, se decidió esto):
+
+| # | Supuesto | Por qué |
+|---|---|---|
+| S1 | Una cuenta de Google y un equipo por configuración | Es el caso real del dueño; varias cuentas multiplican la interfaz y los cursores sin demanda medida |
+| S2 | La sincronización con Google es **opcional y por equipo**, y no sustituye a Mimo↔Mimo | El snapshot con WebDAV/carpeta sigue siendo el respaldo; Google es una fuente más |
+| S3 | Se importa una ventana de fechas: 90 días atrás y 365 adelante, configurable | Sin ventana, el primer `events.list` puede traer años de historia y el teléfono tarda |
+| S4 | Las recurrencias se **expanden** a instancias (`singleEvents=true`) y se recuerda la serie | El evento de Mimo no tiene `recurrence`; expandir es lo que ya hace el calendario con los ramos |
+| S5 | Se escribe solo en calendarios con `accessRole` `owner` o `writer` | Festivos, cumpleaños y calendarios compartidos de solo lectura no se tocan |
+| S6 | Los campos que Google no tiene (prioridad, repetición de tareas, color por ramo) **no se exportan** | Evitar prometer ida y vuelta perfecta donde Google no tiene el campo |
+| S7 | La sincronización es por sondeo: al abrir la app y cada 15 minutos con la ventana visible | Google no ofrece push sin un webhook HTTPS propio (ver §2.2) |
+| S8 | El `client_id` es público, compartido y vive en `app/js/clientes.js` | Es la práctica de las apps de escritorio y lo que ya prevé `docs/CONECTAR-NUBE.md` |
+| S9 | Borrar en Mimo un evento importado lo **desvincula**; borrarlo en Google es una acción explícita | Borrar datos del usuario por defecto es destructivo y la app no puede deshacerlo |
+
+---
+
+## 2. Diagnóstico de viabilidad
+
+### 2.1 Lo que Mimo ya tiene (y sirve tal cual)
+
+| Pieza | Dónde | Estado |
+|---|---|---|
+| Puente HTTP nativo (`http_pedir`, reqwest, sin CORS) | `escritorio/src-tauri/src/main.rs` | Hecho y en uso por WebDAV |
+| Escucha loopback de un solo uso (`oauth_escucha` / `oauth_espera`) | `main.rs`, puerto 53682 | **Hecha y sin usar** por la página |
+| Abrir el navegador del sistema (`abrir_navegador`, http/https/mailto/tel) | `main.rs` | Hecho y en uso |
+| Llavero del sistema (`llavero_guardar/leer/borrar`, keyring) | `main.rs` | Hecho; la página lo llama mal (ver §2.4) |
+| Red en el Flatpak (`--share=network`) y llavero (`--talk-name=org.freedesktop.secrets`) | `packaging/flatpak/*.yml` | Hecho |
+| Almacén cifrado con clave derivada (AES-GCM) como respaldo | `app/js/sync.js` | Hecho |
+| Gate con proveedor falso para medir sin cuentas reales | `pruebas/gate-webdav.py` (servidor local) | Patrón reutilizable |
+
+En otras palabras: **una parte importante de la infraestructura de OAuth que pide Google ya está
+escrita**; lo que falta es la mitad de la página (PKCE, intercambio, refresco) y el conector de
+cada API.
+
+> Nota: `docs/CONECTAR-NUBE.md` dice que hay «PKCE en la página». En `app/js/sync.js` no hay
+> todavía ni un `code_verifier`: ese documento describe lo que se pensó, no lo que corre. Lo
+> medido es la tabla de arriba.
+
+### 2.2 Lo que Google impone (medido en su documentación)
+
+| Hecho | Consecuencia para Mimo | Fuente |
+|---|---|---|
+| Los permisos de Calendario son **sensibles** (el propio ejemplo de Google es «leer eventos del calendario») y los de Tareas, datos de usuario del mismo tipo | Verificación para publicar; sin ella, aviso de «app no verificada» | [scopes sensibles](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification) |
+| Con la pantalla en **«Prueba»** el token de refresco caduca **a los 7 días** y solo hay 100 cuentas | Reautorizar cada semana; inviable para uso diario | [OAuth 2.0](https://developers.google.com/identity/protocols/oauth2#expiration) |
+| Cliente **Desktop app**: PKCE obligatorio, `client_secret` opcional, redirección a `http://127.0.0.1:<puerto>` con puerto libre | Encaja con `oauth_escucha`; no hay que fijar puerto como con Dropbox | [apps de escritorio](https://developers.google.com/identity/protocols/oauth2/native-app) |
+| OAuth **dentro de un WebView** está prohibido (`disallowed_useragent`) | Hay que abrir el navegador del sistema: es lo que ya hace `abrir_navegador` | ídem |
+| El flujo **OOB** (copiar el código a mano) está retirado | El «pegar la URL» del navegador hay que hacerlo con ida y vuelta por loopback, no con `oob` | ídem |
+| **Sin webhook HTTPS no hay push** (`events.watch` pide un receptor HTTPS verificado) | Sondeo, no tiempo real | [push](https://developers.google.com/workspace/calendar/api/guides/push) |
+| Etiquetas de evento: hasta **200 por calendario**, `labelProperties` en `Calendars`, y hay que mandar `eventLabelVersion=1` | El mapeo necesita el segundo nivel y una petición con parámetro extra al escribir | [labels](https://developers.google.com/workspace/calendar/api/guides/labels) |
+| Cuotas: Calendario 10.000 peticiones/minuto por proyecto y 600/minuto por usuario; Tareas 50.000 consultas/día | Holgadísimo para uso personal; hay que agrupar peticiones (`batch`) y no sondear cada minuto | [cuotas de Calendar](https://developers.google.com/workspace/calendar/api/guides/quotas), [límites de Tasks](https://developers.google.com/workspace/tasks/limits) |
+| Tareas: `due` es **solo fecha** («no representa el plazo»), sin hora ni repetición | Mimo no puede prometer ida y vuelta de hora ni de series en tareas | [Tasks API](https://developers.google.com/workspace/tasks/reference/rest/v1/tasks) |
+
+### 2.3 Los tres muros, en orden de dureza
+
+1. **Verificación de permisos sensibles.** Es papeleo, no ingeniería: política de privacidad,
+   vídeo que muestre el consentimiento y el uso, y justificar por qué cada permiso y no uno más
+   estrecho. Sin ella se puede usar, pero con aviso y con el tope de cuentas.
+2. **Los 7 días del token en «Prueba».** Se sortea publicando. Mientras tanto, el dueño prueba con
+   su cuenta y reautoriza; el código debe tratar el `invalid_grant` como «vuelve a conectar», no
+   como error roto.
+3. **El receptor de la redirección en el navegador.** Sin app de escritorio no hay socket; queda
+   pegar la dirección de vuelta (§4.2), que es aceptable como plan B y malo como experiencia.
+
+Nada de esto es un muro técnico: no hay ninguna pieza que la arquitectura de Mimo no pueda
+alojar.
+
+### 2.4 Un defecto que hay que arreglar antes de guardar tokens
+
+El llavero está escrito pero **la página lo llama sin el nombre de cuenta**:
+
+```js
+// app/js/sync.js:355  →  { clave }  solamente
+await invocarTauri("llavero_guardar", { clave: clave });
+```
+```rust
+// main.rs:359  →  exige cuenta y clave
+fn llavero_guardar(cuenta: String, clave: String) -> Result<(), String>
+```
+
+Con la firma actual, Tauri rechaza la llamada por falta de `cuenta`, el `catch` la traga y todo
+cae al respaldo cifrado. O sea: **hoy el llavero no se usa nunca** (la contraseña de WebDAV
+sobrevive por el envoltorio AES-GCM, que es lo que se ve funcionar). Para Google esto importa
+más, porque un token de refresco es una credencial de larga vida. El arreglo es de una línea por
+comando (`{ cuenta: "google:refresh", clave }`) y va en la etapa 1 junto con su gate. No lo hice:
+es código de la integración, no de esta evaluación.
+
+---
+
+## 3. Opciones técnicas
+
+| # | Opción | Ventajas | Desventajas | Veredicto |
+|---|---|---|---|---|
+| A | **OAuth de escritorio con loopback + PKCE** (navegador del sistema, `127.0.0.1`) | Lo que Google documenta; sin servidor; reusa `oauth_escucha`; el token no pasa por ninguna web | Solo en la app empaquetada; el puerto puede estar ocupado | **Recomendada** |
+| B | **OAuth web en una pestaña, con la URL de vuelta pegada a mano** | Funciona desde `file://` sin servidor; el CORS no estorba (medido) | Experiencia pobre; el usuario ve una página de error del navegador; fácil de hacer mal | Plan B para el navegador |
+| C | **ICS secreto de Google Calendar** (`.../private-<token>/basic.ics`) | Cero OAuth, cero proyecto en la nube; ideal para festivos y cumpleaños | Solo lectura; sin etiquetas ni tareas; la URL es una contraseña de facto | Complemento, no solución |
+| D | **CalDAV** (`apidata.googleusercontent.com/caldav/v2`) | Estándar, sin proyecto propio si se reusa un cliente | Igual pide OAuth; no cubre Tareas (Google no expone VTODO); más XML y más casos raros | Descartada |
+| E | **Proxy propio** (Worker que guarde el token) | Permitiría OAuth web sin pegar nada | Un servidor guardando tokens de todos: rompe la promesa local-first y añade un punto único de fallo | Descartada |
+| F | **Cuenta de servicio** | Sin consentimiento por usuario | Hay que compartir cada calendario con un robot; las tareas no se comparten así | Descartada |
+
+**Elección:** A para la app de escritorio (Flatpak, RPM, DEB, EXE), B en el navegador cuando el
+usuario insista (con aviso), y C como atajo de solo lectura para festivos y cumpleaños si algún día
+se quiere ofrecer «sin cuenta».
+
+---
+
+## 4. Autenticación, en detalle
+
+### 4.1 Flujo de escritorio (el bueno)
+
+```
+Mimo (página)                         Rust                        Navegador del sistema
+     │                                   │                                   │
+     │ 1. code_verifier (43-128)          │                                   │
+     │    code_challenge = S256(verifier) │                                   │
+     │    state = aleatorio               │                                   │
+     ├──── oauth_escucha(53682) ────────►│ abre 127.0.0.1:53682              │
+     │                                    │                                   │
+     ├──── abrir_navegador(auth_url) ────►│──────────────────────────────────►│ accounts.google.com
+     │                                    │                                   │  el usuario elige cuenta
+     │                                    │                                   │  y acepta permisos
+     │                                    │◄──── GET /callback?code=…&state=… │
+     │◄─── oauth_espera(120 s) ───────────│ contesta «Listo, vuelve a Mimo»   │
+     │                                    │                                   │
+     ├──── http_pedir(POST /token) ──────►│ reqwest (sin CORS)                │
+     │◄─── access_token + refresh_token ──│                                   │
+     │                                    │                                   │
+     ├──── llavero_guardar(cuenta, RT) ──►│ Secret Service / Credential Mgr   │
+```
+
+Pasos concretos sobre lo que ya existe:
+
+1. Pedir `oauth_escucha` con el puerto 53682 (el mismo de Dropbox; los dos proveedores no se usan
+   a la vez y el documento ya lo prevé).
+2. Armar la URL de autorización con `client_id`, `redirect_uri=http://127.0.0.1:53682/callback`,
+   `response_type=code`, `scope`, `code_challenge`, `code_challenge_method=S256`, `state`,
+   `access_type=offline` y `prompt=consent` (estos dos últimos son los que garantizan que venga
+   `refresh_token`).
+3. `abrir_navegador(url)` y `oauth_espera(120)`.
+4. Comparar el `state` que vuelve. **Hoy `oauth_escucha` solo extrae `code`**: hay que devolver
+   también `state` y `error` (cambio pequeño y aislado en Rust, con su prueba).
+5. `POST https://oauth2.googleapis.com/token` por `http_pedir` con `code`, `code_verifier`,
+   `client_id`, `redirect_uri` y `grant_type=authorization_code`.
+6. Guardar `refresh_token` en el llavero (`cuenta = "google:refresh"`), el `access_token` en
+   memoria y en `sessionStorage`, y en `prefs.google` solo lo no secreto (correo, fecha, permisos).
+
+### 4.2 Flujo en el navegador (`file://`)
+
+No hay socket. Lo medido importa aquí: desde `file://` el origen es `null` y Google responde
+`Access-Control-Allow-Origin: null`, así que `fetch` a `oauth2.googleapis.com` **sí** funciona
+(§10.1). El problema es solo recibir el `code`:
+
+1. Mimo abre una pestaña con la misma URL de autorización (un cliente **Desktop app** acepta el
+   loopback aunque nadie escuche).
+2. El navegador intenta `http://127.0.0.1:53682/callback?code=…` y muestra «no se puede conectar».
+   La dirección queda en la barra.
+3. Mimo pide: «copia la dirección completa de la barra y pégala aquí». Extrae `code` y `state`,
+   los valida contra la sesión y hace el `POST /token` con `fetch`.
+
+Es el flujo que Google llamaba OOB, hecho a mano y con PKCE. Coste: dos pasos raros para el
+usuario. Por eso, en el navegador, la tarjeta de Google arranca con la etiqueta «experimental» y
+la recomendación de usar la app de escritorio.
+
+### 4.3 Dónde viven los tokens
+
+| Superficie | Access token | Refresh token | Notas |
+|---|---|---|---|
+| Escritorio (Tauri/Flatpak/RPM/DEB) | memoria + `sessionStorage` | **llavero del sistema** (`google:refresh`) | Si no hay llavero, respaldo AES-GCM con la clave derivada de la sincronización |
+| Navegador | memoria + `sessionStorage` | **solo la sesión** (no se guarda) | Se vuelve a autorizar al abrir; menos cómodo, más seguro. Se puede añadir «recordarme» cifrado con frase, más adelante |
+| Cualquiera | nunca en `localStorage` en claro, nunca en `mimo.backup`, nunca en el snapshot remoto | ídem | El respaldo y el snapshot viajan; un token ahí sería una fuga |
+
+Un estado viejo no se entera: si no hay `prefs.google`, la tarjeta arranca apagada y nada más
+cambia. `prefs.google` (lo único que viaja en el snapshot) queda así:
+
+```json
+"google": {
+  "conectado": true,
+  "cuenta": "alguien@gmail.com",
+  "permisos": ["calendar.events", "tasks"],
+  "desde": "2026-12-01T15:04:05.000Z",
+  "modo": "lectura",
+  "ventana": { "atras": 90, "adelante": 365 },
+  "sondeo": 15
+}
+```
+
+### 4.4 Refresco, caducidad y cierre de sesión
+
+- Cada petición va con `Authorization: Bearer <access>`. Un **401** dispara un refresco
+  (`grant_type=refresh_token`) y **un solo reintento**; si vuelve a fallar, `prefs.google.conectado
+  = false` y la tarjeta pasa a «Vuelve a conectar» (que es el caso normal con la app en «Prueba»
+  y su token de 7 días).
+- El refresco se serializa: si tres llamadas reciben 401 a la vez, se hace **un** refresco y las
+  demás esperan (si no, Google invalida tokens por carreras).
+- **Cerrar sesión** hace, en orden: `POST https://oauth2.googleapis.com/revoke?token=<refresh>`,
+  borrar la entrada del llavero, borrar el cursor y los `etag` del equipo, y dejar
+  `prefs.google.conectado = false`. Los elementos ya importados **se quedan** (marcados
+  `origen: "google"` sin vínculo) y la tarjeta ofrece «quitar lo importado» como acción aparte y
+  explícita.
+
+### 4.5 Qué cambia según dónde corra
+
+| | Escritorio | Navegador `file://` | Web servida por https (futuro) |
+|---|---|---|---|
+| Cómo se autoriza | loopback automático | pegar la URL de vuelta | Google Identity Services en pestaña |
+| Permisos del cliente | Desktop app | Desktop app | Web app con *JavaScript origins* |
+| Tokens | llavero | solo sesión | solo sesión |
+| HTTP | `http_pedir` (sin CORS) | `fetch` (CORS permite `null`) | `fetch` |
+| Sondeo con la app cerrada | no | no | no |
+| Experiencia | buena | regular | buena |
+
+### 4.6 Permisos: los mínimos, no «el paquete completo»
+
+| Etapa | Permisos | Para qué |
+|---|---|---|
+| Lectura (E2, E3) | `calendar.calendarlist.readonly`, `calendar.events.readonly`, `calendar.calendars.readonly`, `tasks.readonly` | Listar calendarios, leer eventos, leer etiquetas (`Calendars.get`) y leer listas y tareas |
+| Escritura (E4) | `calendar.events`, `tasks` | Crear, editar y borrar eventos y tareas |
+
+Los nombres van abreviados; el identificador completo es
+`https://www.googleapis.com/auth/<nombre>` y la lista por método está en §10.2.
+`calendar.calendars.readonly` no es opcional si se quieren etiquetas: `Calendars.get` no lo cubre
+`calendar.events.readonly` (§10.2). No se pide `calendar` (acceso total, con ACL y borrado de
+calendarios) ni `calendar.acls` ni `settings`: no hacen falta y encarecen la verificación.
+
+### 4.7 Registro en Google Cloud (20 minutos, una vez)
+
+1. Proyecto nuevo (`Mimo`) en <https://console.cloud.google.com>.
+2. Habilitar **Google Calendar API** y **Google Tasks API**.
+3. Pantalla de consentimiento: **External**, nombre, correo de soporte, política de privacidad,
+   dominios autorizados. Añadirse como usuario de prueba (estado «Prueba»).
+4. Credenciales → **ID de cliente OAuth** → tipo **Aplicación de escritorio**. Copiar el
+   `client_id` a `app/js/clientes.js` (`window.MimoClientes.google = "…"`), que es público.
+5. Cuando el flujo esté probado: rellenar la verificación de permisos sensibles (vídeo de 2–3
+   minutos, justificación por permiso) y publicar. Ahí se acaban los 7 días y el tope de cien.
+
+---
+
+## 5. Mapeo Google → Mimo
+
+### 5.1 Calendario: dos niveles, no uno
+
+Google tiene **dos** taxonomías y Mimo hoy tiene una:
+
+```
+Google                                   Mimo hoy                Mimo propuesto
+────────────────────────────────────     ──────────────────      ───────────────────────────
+calendarList (calendario)  ───────────►  eventoTipos (categoría) eventoTipos + color + google{}
+   └─ labelProperties.eventLabels (≤200)  (no existe)  ────────►  estado.eventoEtiquetas
+        └─ event.eventLabelId            (no existe)  ────────►  evento.etiqueta
+event (con start/end, colorId, …) ─────►  estado.eventos          estado.eventos + campos nuevos
+```
+
+**Qué hay que adaptar en el calendario de Mimo** (concreto, y todo aditivo):
+
+1. **Color propio de la categoría.** `eventoTipos` pasa de `{id, nombre}` a `{id, nombre, color?,
+   google?}`. `colorTipoEvento()` ya pinta con `--tag`: basta con devolver `t.color` cuando exista
+   y caer al color automático (`MimoIdentidad.colorAuto`) cuando no. Sin esto, el mismo calendario
+   tendría un color en Google y otro en Mimo.
+2. **Segundo nivel: etiquetas.** `estado.eventoEtiquetas = [{id, nombre, color, categoria, google}]`
+   y `evento.etiqueta`. En la ficha del evento y en el chip se pinta como punto de color; en la
+   barra lateral, como segundo grupo dentro de su categoría, con casilla para ocultar. Sin este
+   nivel, dos eventos del mismo calendario con etiquetas distintas se verían iguales: es
+   exactamente lo que el usuario pidió conservar.
+3. **Solo lectura.** `eventoTipos[].google.soloLectura` para festivos y cumpleaños: la categoría
+   lleva candado, el evento no abre el formulario de edición (o lo abre en modo lectura con un
+   enlace «Abrir en Google Calendar» que usa `htmlLink`) y no se puede borrar desde Mimo.
+4. **Campos nuevos del evento**: `fechaFin` (para eventos de varios días, típico en vacaciones y
+   festivos), `horaFin` (Google siempre tiene `end`), `lugar` (`location`), `etiqueta`, `google`
+   (`{id, calendario, updated, etag, serie, inicioSerie}`). `nota` = `description`; `titulo` = `summary`.
+5. **Todo el día**: ya encaja. Un evento de Google con `start.date` (sin hora) se importa con
+   `fecha` y `hora: ""`, que es como Mimo representa «sin hora».
+6. **La normalización tiene que dejar de tirar los campos nuevos.** `normalizarTiposEvento()`
+   (`app/js/shell.js:1561`) reconstruye cada categoría como `{id, nombre}`: si se le añade `color`
+   o `google`, se pierden en el primer repintado. Los eventos y las tareas sí usan `conservar()` y
+   conservan lo que no conocen; las categorías no. Es un arreglo de tres líneas y va en E2.
+7. **Zona horaria**: se pide `events.list` con `timeZone` = la zona del calendario y se guarda la
+   hora de pared (`HH:MM`). Mimo no guarda zonas; si el usuario viaja, el evento se ve a la hora
+   del calendario, no a la suya. Se anota como límite conocido.
+8. **Recurrencia**: se expande (`singleEvents=true`, `timeMin`/`timeMax` de la ventana). Cada
+   instancia guarda `google.serie = recurringEventId` y `google.inicioSerie = originalStartTime`,
+   para que una reimportación actualice en vez de duplicar. Las excepciones vienen ya resueltas por
+   `singleEvents`.
+
+**Casos especiales que hay que reconocer por su `id` y su `eventType`, no por el idioma:**
+
+| Calendario | `id` | Trato en Mimo |
+|---|---|---|
+| Festivos (Chile) | p. ej. `es.cl#holiday@group.v.calendar.google.com`; la regla es el sufijo `#holiday@group.v.calendar.google.com` | Categoría de solo lectura, nombre «Festivos»; los eventos duran el día entero |
+| Cumpleaños | `addressbook#contacts@group.v.calendar.google.com` | Categoría de solo lectura; los eventos traen `eventType: "birthday"` y `birthdayProperties`; se pintan con un icono de tarta y sin hora |
+| Del usuario | cualquier otro | Categoría normal, escribible si `accessRole` es `owner`/`writer` |
+| Suscripción ICS / compartido | `…@import.calendar.google.com` o `accessRole: reader` | Solo lectura |
+
+### 5.2 Evento: campo por campo
+
+| Google (`Event`) | Mimo (`estado.eventos[]`) | Regla |
+|---|---|---|
+| `id` | `google.id` | Clave del vínculo; el `id` de Mimo sigue siendo propio (`e…`), nunca el de Google |
+| `summary` | `titulo` | Si está vacío, «Sin título» |
+| `start.date` / `start.dateTime` | `fecha` (+ `hora`) | `date` → todo el día; `dateTime` → `fecha` + `hora` local del calendario |
+| `end.date` / `end.dateTime` | `fechaFin` (+ `horaFin`) | `end` es exclusivo: para un evento de un día `end.date` es el día siguiente, se guarda **solo si** supera el inicio |
+| `description` | `nota` | Markdown de Mimo; el texto de Google es plano y se conserva tal cual |
+| `location` | `lugar` | Campo nuevo, solo se muestra en la ficha |
+| `status: "cancelled"` | — | Borra o desvincula el evento local (§5.4) |
+| `eventLabelId` | `etiqueta` | Se resuelve contra `eventoEtiquetas` de ese calendario |
+| `colorId` (1–11, legado) | color de la etiqueta o de la categoría | Solo si no hay `eventLabelId`; se traduce con `colors.get` |
+| `recurringEventId` | `google.serie` | Anti-duplicado |
+| `etag` / `updated` | `google.etag` / `google.updated` | Control de concurrencia y de eco |
+| `htmlLink` | `google.enlace` | Para el botón «Abrir en Google» |
+| `eventType: "birthday"` | icono + `soloLectura` | No se edita desde Mimo |
+| `visibility`, `attendees`, `reminders`, `conferenceData` | — | Fuera del alcance: no se importan ni se exportan |
+
+### 5.3 Tareas: la lista es la etiqueta
+
+| Google (`Task` / `TaskList`) | Mimo (`estado.tareas[]`) | Regla |
+|---|---|---|
+| `tasklists.list` → `{id, title}` | `estado.tareasListas[] = {id, nombre, google}` | Equivalente de las categorías de evento, para tareas |
+| `tasklist` (pertenencia) | `tarea.lista` | El «origen» que pidió el usuario; se pinta como chip en la tarjeta |
+| `title` | `titulo` | Si viene vacío, «Sin título» |
+| `status: "completed"` | `estado: "hecha"`, `hecha: true` | |
+| `completed` (fecha) | `hechaEn` | Mimo ya guarda el día del cierre |
+| `due` (**solo fecha**) | `fecha` | Se corta a `YYYY-MM-DD`; la trampa: Google manda medianoche UTC y en Chile eso es el día anterior a las 21:00, así que **nunca** se convierte con `new Date()` local |
+| `notes` | `nota` | Texto plano; Mimo lo pinta como Markdown (un `*` se vuelve cursiva: se anota) |
+| `parent` | `padre_id` | Mimo ya tiene subtareas |
+| `position` | `orden` | Se ordena por `position` al importar; no se exporta salvo al mover |
+| `deleted` | — | Se omite (`showDeleted=false`); si se pidió explícito, borra o desvincula |
+| `hidden` | `hecha` + `hidden` local | «Oculto» es una tarea completada de una lista ya vaciada: se importa hecha y sin ruido |
+| `links`, `assignmentInfo`, `webViewLink` | — | Fuera de alcance |
+| — | `prioridad`, `recurrencia`, `hora`, `contexto` | Solo de Mimo: **no se exportan** (S6) |
+
+Con esto, una tarea importada conserva lo que la define: **título, estado y fecha de cierre, fecha
+de vencimiento, nota, jerarquía y la lista de origen**; lo que Google no tiene (prioridad,
+repetición, hora) se queda como dato local y la interfaz lo dice cuando el usuario edita una tarea
+vinculada.
+
+### 5.4 Conflictos, borrados y cursores
+
+| Pieza | Dónde vive | Por qué |
+|---|---|---|
+| `google: {id, calendario, etag, updated}` en cada evento/tarea | en el propio elemento (viaja en el snapshot) | Otro equipo restaurado desde el respaldo reconoce lo mismo y no duplica |
+| Cursor `syncToken` por calendario, `updatedMin` por lista | **solo en el equipo** (`mimo.google.v1`) | Es estado de sesión de esta máquina; viajar solo confunde |
+| Lápidas de lo borrado en Mimo | en el equipo, con fecha | Evita que el sondeo lo resucite |
+| Conflictos (los dos lados cambiaron) | lista en la tarjeta, con «quedarme con el mío / el de Google» | Mimo ya resuelve así el snapshot: un diálogo, no magia |
+
+Regla de resolución: **gana el que cambió último** por `updated` (Google) contra `modificado`
+(Mimo, campo nuevo). Empate → gana Mimo, que es donde el usuario está mirando. Si el cambio de
+Mimo es anterior al último `etag` conocido y el de Google es posterior, es conflicto: no se pisa
+en silencio.
+
+El primer `events.list` no lleva `syncToken`, y si Google responde `410 GONE` (cursor viejo) se
+hace una sincronización completa de la ventana y se reconstruyen los cursores. Es el único caso
+que puede tardar; se muestra con una barra y no bloquea la app.
+
+---
+
+## 6. Plan por etapas
+
+Cada etapa cierra con un gate que se puede ejecutar sin cuentas reales (proveedor falso, como ya
+hace `gate-webdav` con su servidor local). Los `gate-google-*` que se nombran abajo **todavía no
+existen**: son el criterio de cierre de cada etapa, no una medida hecha.
+
+| Etapa | Qué entra | Cierre medible |
+|---|---|---|
+| **E0. Registro** (sin código) | Proyecto, APIs, consentimiento, cliente Desktop, `clientes.js` | `gate-google-config` lee que el `client_id` está y que los permisos declarados son exactamente los cuatro de lectura |
+| **E1. Autenticación** | `app/js/google/auth.js`: PKCE, `state`, loopback, intercambio, refresco serializado, llavero (con el arreglo de §2.4), revocación, tarjeta en Ajustes | `gate-google-auth` con un `/token` falso: autoriza, guarda en llavero, refresca al 401, revoca al desconectar y no deja tokens en `localStorage` |
+| **E2. Calendario (lectura)** | `app/js/google/calendario.js`: `calendarList`, etiquetas, eventos de la ventana, categorías con color y candado, `fechaFin`/`horaFin`, cursores, sondeo | `gate-google-calendario`: importa un juego fijo (festivo, cumpleaños, evento con etiqueta, evento de tres días, serie) y comprueba campos, colores, solo lectura y que reimportar no duplica |
+| **E3. Tareas (lectura)** | `app/js/google/tareas.js`: listas, tareas, `due` sin desfase, `parent`, `hidden`, «hecha», chip de lista | `gate-google-tareas`: importa dos listas con subtareas y completadas; comprueba estado, fecha, jerarquía y lista; y que una tarea de Google no se exporta con hora |
+| **E4. Escritura** | `events.insert/patch/delete`, `tasks.insert/patch`, solo en calendarios propios, conflictos, lápidas, `eventLabelVersion=1` | `gate-google-escritura`: crear en Mimo → aparece en el falso Google; editar en los dos lados → conflicto ofrecido, no pisado; borrar → desvincula |
+| **E5. Opcionales** | ICS de solo lectura sin cuenta; segunda cuenta; `batch`; Drive como transporte del snapshot reusando esta autenticación | Cada uno su gate, o no entra |
+
+**Coste estimado** (por orden de magnitud, no promesa): E1 dos días, E2 tres, E3 dos, E4 tres,
+más el trámite de verificación en paralelo. La app no cambia de forma: todo es aditivo sobre
+`prefs`, `eventoTipos`, `eventos` y `tareas`.
+
+---
+
+## 7. Riesgos
+
+| # | Riesgo | Prob. | Impacto | Mitigación |
+|---|---|---|---|---|
+| 1 | Verificación de permisos sensibles rechazada o lenta | Media | Alto | Probar con cuenta propia mientras tanto; permisos mínimos y justificación honesta; el vídeo se graba con la app real |
+| 2 | Token de 7 días en «Prueba» | Alta | Medio | Tratar `invalid_grant` como «vuelve a conectar»; publicar cuanto antes |
+| 3 | El `client_id` es público y un fork consume la cuota | Media | Bajo | Cuotas por proyecto en la consola; vigilancia; es el mismo riesgo ya asumido para Drive |
+| 4 | Dos sincronizaciones a la vez (snapshot + Google) duplican o pisan | Media | Alto | Google es opt-in; los vínculos viajan en el elemento; conflicto visible, nunca silencioso; gate que mezcla las dos |
+| 5 | Desfase de un día en `due` de Tareas | Alta si se usa `Date` | Medio | Cortar la cadena `YYYY-MM-DD` y probarlo en zona Chile (UTC−3/−4) en el gate |
+| 6 | Eventos de varios días y zonas horarias | Alta | Medio | `fechaFin`/`horaFin`; guardar hora de pared; gate con un evento que cruza el cambio de hora |
+| 7 | Recurrencias que se reimportan y duplican | Media | Alto | `recurringEventId` + `originalStartTime` como clave del vínculo |
+| 8 | Google cambia la API (Tasks v1 es veterana) | Baja | Medio | Capa `api.js` fina y con contrato propio; si cambia, se toca un archivo |
+| 9 | Fuga de tokens por respaldo o snapshot | Baja | Alto | Tokens solo en llavero/sesión; `gate-google-auth` escanea el estado y el respaldo buscando cadenas de token |
+| 10 | El usuario cree que Mimo «sube todo» a Google | Media | Alto | La tarjeta dice qué sale, qué no y qué se queda; el cierre de sesión explica qué pasa con lo importado |
+| 11 | El llavero no existe (Linux mínimo, contenedor) | Media | Bajo | Respaldo cifrado ya implementado; la tarjeta lo dice |
+| 12 | Ruido: 200 etiquetas × 20 calendarios en la barra lateral | Media | Medio | Etiquetas solo del calendario abierto, y plegadas por defecto |
+
+---
+
+## 8. Decisiones que quedan pendientes (para el dueño)
+
+1. **¿Se publica la app en Google o se queda en «Prueba»?** Publicar exige política de privacidad
+   y vídeo; sin publicar, reautorización semanal y cien cuentas. Recomendación: publicar antes de
+   ofrecer la función a nadie más.
+2. **¿Quién es el dueño del proyecto de Google: el proyecto Mimo o cada usuario?** Un `client_id`
+   compartido es lo normal en software libre, pero un fork puede abusar. Alternativa: Mimo trae el
+   suyo y acepta uno propio en Ajustes (campo avanzado). Recomendación: el compartido, con campo
+   avanzado para el propio.
+3. **¿Escritura desde el día uno o solo lectura primero?** Recomendación: lectura en E2/E3 y
+   escritura después; leer ya resuelve «ver mi calendario en Mimo».
+4. **¿Festivos y cumpleaños se importan siempre o solo si el usuario marca la casilla?**
+   Recomendación: apagados por defecto; son ruido para un estudiante y llenan el mes.
+5. **¿Qué pasa al desconectar: se quedan los importados?** Supuesto S9: se quedan, sin vínculo, y
+   borrarlos es una acción aparte. Confirmar.
+6. **¿Se ofrece también el ICS sin cuenta?** Es barato (solo lectura de festivos) y sirve de
+   demostración sin papeleo. Recomendación: sí, como E5.
+
+---
+
+## 9. Lo que esta propuesta no hace
+
+- No promete ida y vuelta perfecta: los campos que Google no tiene quedan locales y se dice.
+- No usa push ni sincroniza con la app cerrada.
+- No toca el motor de snapshot ni el cifrado de `sync.js`.
+- No crea calendarios nuevos en Google (nada de «Mimo» como calendario espejo): se importan los
+  del usuario.
+- No implementa nada: ni una línea de la integración. El único cambio de código que haría falta
+  antes de E1 es el `cuenta` del llavero (§2.4), y va dentro de E1.
+
+---
+
+## 10. Anexos
+
+### 10.1 Medición: CORS desde `file://`
+
+Página local abierta con Chromium (`file:///tmp/gapi/cors-file.html`) haciendo tres `fetch`:
+
+| Petición | Resultado en la página |
+|---|---|
+| `POST https://oauth2.googleapis.com/token` (cuerpo inválido) | **resuelve**; el `400` lo devuelve Google por el cuerpo incompleto, no el navegador por CORS |
+| `GET https://www.googleapis.com/discovery/v1/apis/calendar/v3/rest` | **resuelve**, `200` |
+| `GET https://www.googleapis.com/calendar/v3/users/me/calendarList` con token falso | **resuelve**, `401` |
+
+Cabecera observada con `curl -H "Origin: null"`: `access-control-allow-origin: null`.
+
+**Conclusión:** el CORS no es el impedimento del navegador; lo es el receptor de la redirección.
+Esto habilita el plan B (§4.2) y descarta la necesidad de un proxy.
+
+### 10.2 Permisos exigidos por método (documento de descubrimiento de Google)
+
+| Método | Permisos aceptados (los que interesan) |
+|---|---|
+| `calendarList.list` | `calendar.calendarlist.readonly`, `calendar.readonly`, `calendar` |
+| `events.list` / `events.get` | `calendar.events.readonly`, `calendar.events`, `calendar.readonly`, `calendar` |
+| `events.insert` / `patch` / `delete` | `calendar.events`, `calendar.events.owned`, `calendar` |
+| `calendars.get` (etiquetas) | `calendar.calendars.readonly`, `calendar.readonly`, `calendar` |
+| `colors.get` | `calendar.calendarlist.readonly`, `calendar.events.readonly`, … |
+| `tasklists.list` / `tasks.list` | `tasks.readonly`, `tasks` |
+| `tasks.insert` / `patch` / `delete` / `move` | `tasks` |
+
+Leído de `https://www.googleapis.com/discovery/v1/apis/{calendar/v3,tasks/v1}/rest`, revisión
+2026-11-18 y 2026-11-17.
+
+### 10.3 Fuentes
+
+- OAuth para apps de escritorio (loopback, PKCE, `disallowed_useragent`):
+  <https://developers.google.com/identity/protocols/oauth2/native-app>
+- Caducidad del token de refresco y estado «Prueba»:
+  <https://developers.google.com/identity/protocols/oauth2#expiration>
+- Permisos sensibles y su verificación:
+  <https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification>
+- Etiquetas de evento:
+  <https://developers.google.com/workspace/calendar/api/guides/labels>
+- Sincronización incremental (`syncToken`, `410`):
+  <https://developers.google.com/workspace/calendar/api/guides/sync>
+- Push notifications (webhook HTTPS):
+  <https://developers.google.com/workspace/calendar/api/guides/push>
+- Cuotas de Calendar y límites de Tasks:
+  <https://developers.google.com/workspace/calendar/api/guides/quotas> ·
+  <https://developers.google.com/workspace/tasks/limits>
+- API de Tasks (campos y `due`):
+  <https://developers.google.com/workspace/tasks/reference/rest/v1/tasks>
+- Documentos internos: `docs/SINCRONIZACION.md`, `docs/CONECTAR-NUBE.md`, `docs/ESQUEMA.md`.

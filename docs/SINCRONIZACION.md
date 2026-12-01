@@ -2,6 +2,10 @@
 
 > **Actualización beta.7 (2026-11-05):** la sección 9 documenta la entrada por QR/texto ya
 > implementada; el resto del documento conserva el estado de la observación de 2026-10-31.
+>
+> **Aparte:** Google Calendario y Tareas no encajan en este motor (mueve el estado entero y
+> Google se mueve por elementos). La evaluación y el diseño están en
+> [PROPUESTA-SINCRONIZACION-GOOGLE.md](PROPUESTA-SINCRONIZACION-GOOGLE.md).
 
 **Fecha:** 2026-10-31 · **Ámbito:** observación y planificación. No cambia código.
 **Base:** `t/mimo-beta5` desde `main` (`a297b16`), versión `1.2.0-beta.4`.

@@ -8,6 +8,10 @@ redirección de OAuth, PKCE en la página y el llavero del sistema para los toke
 es el **identificador de cliente** de cada proveedor, que solo puede crear el dueño de la cuenta,
 y el conector que sube y baja el archivo.
 
+**Ver también:** [PROPUESTA-SINCRONIZACION-GOOGLE.md](PROPUESTA-SINCRONIZACION-GOOGLE.md) usa esta
+misma escucha y este mismo llavero para Calendario y Tareas; allí están medidos los permisos, la
+caducidad del token y el mapeo de datos.
+
 ## 1. Qué hay hecho
 
 - **Escucha local** (`oauth_escucha` y `oauth_espera`, en Rust): abre `127.0.0.1:53682`,
