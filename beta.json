@@ -1,19 +1,19 @@
 {
-  "version": "1.2.0-beta.8",
-  "notes": "Panel arrastrable, diez familias tipograficas, vista dividida en la barra y Ctrl+Z seguro en campos.",
-  "pub_date": "2026-11-06T01:13:39Z",
+  "version": "1.2.0-beta.10",
+  "notes": "Malla editable y catalogo de mallas; enlaces y correos en Notas; 18 temas, fondos y estilo sencillo; Flatpak ademas de RPM, DEB, Arch y Windows.",
+  "pub_date": "2026-12-01T00:05:04Z",
   "platforms": {
     "windows-x86_64-nsis": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUTWhadjk4dDk4Ry9tRHFQOVpYRlFvREJOVmJhKzNCU3ZYbGx3NWFVeElLQU92MlhOZTYzVWZibWZCQm11WGFqdTVoZlBMMHM5c1UyOTJQbHBPem9LUkJKaXppeE9OQ1FrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzOTI2MTMzCWZpbGU6TWltb18xLjIuMC1iZXRhLjhfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjEuMi4wLWJldGEuOApPcXNkMDcyOGloRkE2NnM2MkdqNHJxbyt1NytMOU96SHdjbHhqVmJIZ3oxVG5vZ1lOVitiQlovZFpaVTlLa2VJbC9qcDhib0R6MHJGUGN3bS91Q0VDQT09Cg==",
-      "url": "https://github.com/billibu-n/Mimo/releases/download/v1.2.0-beta.8/Mimo_1.2.0-beta.8_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUTWhadjk4dDk4RzcrM0JBdUtMZEVkeVF6R3RFdTJSY0IzNUZNcVVLa3NxNXRYbGV5OFg1L3RaYVkzWWd0MnczWGFCblR4dk1XL0dBaEpEa2g1TXJhdVZNdFl4ZzlBcUFRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MDgzMTkzCWZpbGU6TWltb18xLjIuMC1iZXRhLjEwX3g2NC1zZXR1cC5leGUJdmVyc2lvbjoxLjIuMC1iZXRhLjEwCk5SYTYxUlc1OCs3Tkx4SkF5Mnc0Uzh3OEloSHBJck5icWdxVE8zZ2NKZVUwZTJsZmRmaHlzOUVSN1RKeGJpeE5EcFJsREovdSt1SkdscDVLdlJsdUNBPT0K",
+      "url": "https://github.com/billibu-n/Mimo/releases/download/v1.2.0-beta.10/Mimo_1.2.0-beta.10_x64-setup.exe"
     },
     "linux-x86_64-deb": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUTWhadjk4dDk4RzVidERCbHpsL2dNcTNvbDRzd3M3SjhhY2h0TjRFbThuM1dRUUdjVm1nQWJBODNGVHN4dFQ3dVdSM1g4ZkxreG9ZTFZlR20wM205QXBOYTM5aVNpRFFvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzOTI3NDI2CWZpbGU6TWltb18xLjIuMC1iZXRhLjhfYW1kNjQuZGViCXZlcnNpb246MS4yLjAtYmV0YS44Cm8zbzJRT3NSSDBtclhTRmwrNXNrS3F0N3N0N2ZPb0xUUWt5TWJ2dFhaczZHVDRqUTdKU0podk9RelJocHZtMnQwUHc4K0xYT3pkZzlyMHRWdS9SWEN3PT0K",
-      "url": "https://github.com/billibu-n/Mimo/releases/download/v1.2.0-beta.8/Mimo_1.2.0-beta.8_amd64.deb"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUTWhadjk4dDk4RzUrVThVaUhRY01TdWRNK2hFaDV0bXdXZWFBRmJSdDhiYndOWjdOakM5Sk9lV0h6emZuT01XRWF4Wlk1bTIxYy9RNXhRTWZ6eUwwS0xvaHJ4d2lHamdBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MDgzNDE5CWZpbGU6TWltb18xLjIuMC1iZXRhLjEwX2FtZDY0LmRlYgl2ZXJzaW9uOjEuMi4wLWJldGEuMTAKanVkcTFZS0ZuYjRuSjlzUDhSWG1jaDZLMEVlWlcwZkViSndhZWRGOVYwMDNrc2FYNnZQbDY0LzRsSmlFTnU5N1o1K0IrMWlyVm9sV2ZMT3pnVmRhQWc9PQo=",
+      "url": "https://github.com/billibu-n/Mimo/releases/download/v1.2.0-beta.10/Mimo_1.2.0-beta.10_amd64.deb"
     },
     "linux-x86_64-rpm": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUTWhadjk4dDk4Rzduek5QRUlWV2RLcXBzQkVERmdQZHJGd1JxTFFEelUyY2tWMklGdGUzSGYwMDdpTENRRG9tZkFZTjlBT25tc3hENi9NN3g3bUlubVU0cEFaMTRMZGdFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzOTI3NDI4CWZpbGU6TWltby0xLjIuMC1iZXRhLjgtMS54ODZfNjQucnBtCXZlcnNpb246MS4yLjAtYmV0YS44CnRSLzFLbzdxN2ZDcklpZDNlaTlLRnRZMERDa1BiZzMvRFNweU1TeTcxeTFNc1AzYWhYaE0rMkx6cXFsLy9WNzVCU0xIVk10bzBuMHd5MldWYm45N0FnPT0K",
-      "url": "https://github.com/billibu-n/Mimo/releases/download/v1.2.0-beta.8/Mimo-1.2.0-beta.8-1.x86_64.rpm"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUTWhadjk4dDk4RzI4RUpTU2FpaG5zbk10V3BCOWtvUFN4R2ZFVEJHNFJ2cXhXRGhXc29VYzNSR1Mya1YxNW9nWkZIbkJNQ3QrNXpyQzZIK1VJR1pNTkNROHdoOE45WlEwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MDgzNDIxCWZpbGU6TWltby0xLjIuMC1iZXRhLjEwLTEueDg2XzY0LnJwbQl2ZXJzaW9uOjEuMi4wLWJldGEuMTAKWHlLNVNXaSt4YVl1VDl1ZEp2cVBGcFN4TVhud0NMYU55OTBsRjIrNkFOYUlkWVdlSldKNTQxV0E4YVJtQnNmN0djZ3lZQVVRWTRlYzJQNFJNeVFkQlE9PQo=",
+      "url": "https://github.com/billibu-n/Mimo/releases/download/v1.2.0-beta.10/Mimo-1.2.0-beta.10-1.x86_64.rpm"
     }
   }
 }
