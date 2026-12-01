@@ -46,6 +46,32 @@ etapa 2, porque es el único paso con plazo humano (días o semanas) y no bloque
 mientras la pantalla esté en «Prueba» el dueño puede probar con su cuenta y reautorizar cada
 semana.
 
+### 0.1 Dos permisos que no son el mismo (y por qué se confunden)
+
+En todo esto aparecen dos «permisos» que no tienen nada que ver. El documento los separa; conviene
+tenerlos claros antes de seguir.
+
+| | **Permiso de la persona** (el que importa) | **Trámite de la app ante Google** (opcional) |
+|---|---|---|
+| Qué es | El usuario entra a Google, ve «Mimo quiere ver y editar tus calendarios» y acepta | Un formulario en la consola de Google Cloud para que Google deje de tratar la app como «no verificada» |
+| Quién lo hace | Cada usuario, la primera vez que conecta | El dueño del proyecto de Google, una vez |
+| ¿Hace falta para sincronizar? | **Sí, siempre** | **No** |
+| Qué cambia si no se hace | No hay sincronización: sin ese permiso Mimo no ve nada | Solo tres cosas: el aviso de «app no verificada», el tope de cien cuentas de prueba y que el permiso caduque a los 7 días |
+| Costo | Dos clics y elegir la cuenta | Política de privacidad, un vídeo de 2–3 minutos y justificar cada permiso; días o semanas de espera |
+| Qué **no** es | No es darle la contraseña a Mimo | No es publicar Mimo en una tienda, ni un directorio, ni que Google audite el código |
+
+La contraseña del correo **nunca pasa por Mimo**: el usuario la escribe en la página de Google, en
+el navegador, y Google le entrega a Mimo un permiso con fecha de vencimiento y alcance limitado.
+Mimo no puede leer el correo ni cambiar la contraseña; solo puede lo que ese permiso dice, y se
+revoca desde la cuenta de Google en cualquier momento.
+
+**Para el caso de Mimo, el camino corto alcanza y sobra:** el dueño crea el proyecto (20 minutos,
+una vez), lo deja en «Prueba», se agrega a sí mismo como usuario de prueba y conecta. El trámite de
+verificación queda para el día —si llega— en que Mimo se reparta a gente que no esté en esa lista.
+Y si algún día se quiere evitar ese trámite del todo, está la variante «trae tu propio cliente»:
+cada usuario registra su proyecto y su `client_id`. Es más trabajo por usuario, pero cero trámite
+para el proyecto.
+
 ---
 
 ## 1. Alcance y supuestos
@@ -110,14 +136,18 @@ cada API.
 | Cuotas: Calendario 10.000 peticiones/minuto por proyecto y 600/minuto por usuario; Tareas 50.000 consultas/día | Holgadísimo para uso personal; hay que agrupar peticiones (`batch`) y no sondear cada minuto | [cuotas de Calendar](https://developers.google.com/workspace/calendar/api/guides/quotas), [límites de Tasks](https://developers.google.com/workspace/tasks/limits) |
 | Tareas: `due` es **solo fecha** («no representa el plazo»), sin hora ni repetición | Mimo no puede prometer ida y vuelta de hora ni de series en tareas | [Tasks API](https://developers.google.com/workspace/tasks/reference/rest/v1/tasks) |
 
-### 2.3 Los tres muros, en orden de dureza
+### 2.3 Los tres obstáculos, en orden de dureza
 
-1. **Verificación de permisos sensibles.** Es papeleo, no ingeniería: política de privacidad,
-   vídeo que muestre el consentimiento y el uso, y justificar por qué cada permiso y no uno más
-   estrecho. Sin ella se puede usar, pero con aviso y con el tope de cuentas.
-2. **Los 7 días del token en «Prueba».** Se sortea publicando. Mientras tanto, el dueño prueba con
-   su cuenta y reautoriza; el código debe tratar el `invalid_grant` como «vuelve a conectar», no
-   como error roto.
+Ninguno impide conectar la cuenta de hoy. El primero y el segundo son del **trámite de la app**
+(§0.1), no del permiso de la persona:
+
+1. **La caducidad de 7 días en «Prueba».** Es lo único que se nota en el uso diario: cada semana hay
+   que volver a autorizar (dos clics, sin escribir nada). Se sortea publicando, y mientras tanto se
+   asume. El código tiene que tratar el `invalid_grant` como «vuelve a conectar», no como error
+   roto.
+2. **La verificación de permisos sensibles.** Papeleo, no ingeniería: política de privacidad, vídeo
+   que muestre el consentimiento y el uso, y justificar cada permiso. Solo hace falta para que
+   conecte gente fuera de la lista de usuarios de prueba.
 3. **El receptor de la redirección en el navegador.** Sin app de escritorio no hay socket; queda
    pegar la dirección de vuelta (§4.2), que es aceptable como plan B y malo como experiencia.
 
@@ -160,6 +190,13 @@ es código de la integración, no de esta evaluación.
 **Elección:** A para la app de escritorio (Flatpak, RPM, DEB, EXE), B en el navegador cuando el
 usuario insista (con aviso), y C como atajo de solo lectura para festivos y cumpleaños si algún día
 se quiere ofrecer «sin cuenta».
+
+**Sobre otros calendarios.** La idea del dueño es sincronizar con «Google o Apple». El diseño deja
+la autenticación (`google/auth.js`) separada del conector (`google/calendario.js`), y eso hace que
+el siguiente proveedor no obligue a rehacer nada: **Apple Calendar no tiene OAuth para datos de
+calendario**, se conecta por CalDAV con una contraseña de aplicación, o sea exactamente el caso
+«escribo las credenciales y listo». Compartiría el mapeo de eventos y las categorías, no la
+autenticación. Por eso conviene terminar Google primero: es el difícil.
 
 ---
 
@@ -453,21 +490,26 @@ más el trámite de verificación en paralelo. La app no cambia de forma: todo e
 
 ## 8. Decisiones que quedan pendientes (para el dueño)
 
-1. **¿Se publica la app en Google o se queda en «Prueba»?** Publicar exige política de privacidad
-   y vídeo; sin publicar, reautorización semanal y cien cuentas. Recomendación: publicar antes de
-   ofrecer la función a nadie más.
-2. **¿Quién es el dueño del proyecto de Google: el proyecto Mimo o cada usuario?** Un `client_id`
-   compartido es lo normal en software libre, pero un fork puede abusar. Alternativa: Mimo trae el
-   suyo y acepta uno propio en Ajustes (campo avanzado). Recomendación: el compartido, con campo
-   avanzado para el propio.
+1. **¿Quién va a conectar, además de ti?** Si es solo tu cuenta (o dos o tres personas agregadas
+   como usuarios de prueba), no hay trámite que hacer y la sincronización funciona completa. El
+   trámite de verificación (§0.1) solo aparece el día que quieras que conecte alguien que no esté
+   en esa lista. Recomendación: dejarlo para entonces.
+2. **¿Proyecto compartido o «trae tu propio cliente»?** Un `client_id` en el binario es lo normal
+   en software libre; un fork podría abusar de la cuota. Alternativa: Mimo trae el suyo y acepta
+   uno propio en Ajustes (campo avanzado). Recomendación: el compartido, con el campo avanzado
+   disponible desde el primer día.
 3. **¿Escritura desde el día uno o solo lectura primero?** Recomendación: lectura en E2/E3 y
-   escritura después; leer ya resuelve «ver mi calendario en Mimo».
+   escritura después; leer ya resuelve «ver mi calendario y mis tareas en Mimo».
 4. **¿Festivos y cumpleaños se importan siempre o solo si el usuario marca la casilla?**
    Recomendación: apagados por defecto; son ruido para un estudiante y llenan el mes.
 5. **¿Qué pasa al desconectar: se quedan los importados?** Supuesto S9: se quedan, sin vínculo, y
    borrarlos es una acción aparte. Confirmar.
 6. **¿Se ofrece también el ICS sin cuenta?** Es barato (solo lectura de festivos) y sirve de
    demostración sin papeleo. Recomendación: sí, como E5.
+7. **¿Apple entra en la misma tanda?** Apple Calendar no usa OAuth: se conecta por CalDAV con una
+   contraseña de aplicación, que es justo el caso «escribo las credenciales y listo». Compartiría
+   el mapeo de eventos, pero no la autenticación; conviene evaluarlo aparte, después de que Google
+   funcione.
 
 ---
 
