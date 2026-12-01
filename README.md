@@ -11,29 +11,29 @@ decides qué bloques usar: la interfaz se adapta a ti, no al revés.
 No hay cuenta, no hay nube propia y no se envía nada a un servidor. Tus datos viven en tu equipo.
 
 > **Beta.9 (24/11/2026):** este corte publica **solo el RPM de Fedora / RHEL x86_64**:
-> [Mimo-1.2.0-beta.9-1.x86_64.rpm](https://github.com/billibu-n/Mimo/releases/download/v1.2.0-beta.9/Mimo-1.2.0-beta.9-1.x86_64.rpm).
+> [Mimo-1.2.0-beta.10-1.x86_64.rpm](https://github.com/billibu-n/Mimo/releases/download/v1.2.0-beta.10/Mimo-1.2.0-beta.10-1.x86_64.rpm).
 > Debian, Arch y Windows siguen en la beta.8.
 
 ## Probar en el navegador
 
 La **beta.8** está publicada en **GitHub Pages**: <https://billibu-n.github.io/Mimo/>. Es la app
 web completa, sin instalación. Los instaladores de escritorio de la misma versión están en la
-[release v1.2.0-beta.8](https://github.com/billibu-n/Mimo/releases/tag/v1.2.0-beta.8).
+[release v1.2.0-beta.10](https://github.com/billibu-n/Mimo/releases/tag/v1.2.0-beta.10).
 
 ## Descargar
 
 [![Abrir la beta.8 en el navegador](https://img.shields.io/badge/Abrir_la_beta.8_en_el_navegador-16a34a?style=for-the-badge&logo=github&logoColor=white)](https://billibu-n.github.io/Mimo/)
-[![Descargar la beta.8](https://img.shields.io/badge/Descargar_la_beta.8-2563eb?style=for-the-badge&logo=github&logoColor=white)](https://github.com/billibu-n/Mimo/releases/tag/v1.2.0-beta.8)
+[![Descargar la beta.8](https://img.shields.io/badge/Descargar_la_beta.8-2563eb?style=for-the-badge&logo=github&logoColor=white)](https://github.com/billibu-n/Mimo/releases/tag/v1.2.0-beta.10)
 
 **Descarga → instala → abre.** No necesitas cuenta ni configurar nada para empezar.
 
 | Tu sistema | Archivo | Cómo instalarlo |
 |---|---|---|
-| **Linux (cualquiera)** | [Mimo-1.2.0-beta.10.flatpak](https://github.com/billibu-n/Mimo/releases/latest) | `flatpak install --user ./Mimo-1.2.0-beta.10.flatpak` |
-| **Fedora 40+ / RHEL 10+** | [Mimo-1.2.0-beta.8-1.x86_64.rpm](https://github.com/billibu-n/Mimo/releases/download/v1.2.0-beta.8/Mimo-1.2.0-beta.8-1.x86_64.rpm) | `sudo dnf install ./Mimo-1.2.0-beta.8-1.x86_64.rpm` |
-| **Debian / Ubuntu 24.04+** | [Mimo_1.2.0-beta.8_amd64.deb](https://github.com/billibu-n/Mimo/releases/download/v1.2.0-beta.8/Mimo_1.2.0-beta.8_amd64.deb) | `sudo apt install ./Mimo_1.2.0-beta.8_amd64.deb` |
-| **Arch Linux** | [mimo-1.2.0beta.8-1-x86_64.pkg.tar.zst](https://github.com/billibu-n/Mimo/releases/download/v1.2.0-beta.8/mimo-1.2.0beta.8-1-x86_64.pkg.tar.zst) | `sudo pacman -U ./mimo-1.2.0beta.8-1-x86_64.pkg.tar.zst` |
-| **Windows 10/11 x64** | [Mimo_1.2.0-beta.8_x64-setup.exe](https://github.com/billibu-n/Mimo/releases/download/v1.2.0-beta.8/Mimo_1.2.0-beta.8_x64-setup.exe) | Doble clic. Se instala por usuario, sin administrador. |
+| **Linux (cualquiera)** | [Mimo-1.2.0-beta.10.flatpak](https://github.com/billibu-n/Mimo/releases/download/v1.2.0-beta.10/Mimo-1.2.0-beta.10.flatpak) | `flatpak install --user ./Mimo-1.2.0-beta.10.flatpak` |
+| **Fedora 40+ / RHEL 10+** | [Mimo-1.2.0-beta.10-1.x86_64.rpm](https://github.com/billibu-n/Mimo/releases/download/v1.2.0-beta.10/Mimo-1.2.0-beta.10-1.x86_64.rpm) | `sudo dnf install ./Mimo-1.2.0-beta.10-1.x86_64.rpm` |
+| **Debian / Ubuntu 24.04+** | [Mimo_1.2.0-beta.10_amd64.deb](https://github.com/billibu-n/Mimo/releases/download/v1.2.0-beta.10/Mimo_1.2.0-beta.10_amd64.deb) | `sudo apt install ./Mimo_1.2.0-beta.10_amd64.deb` |
+| **Arch Linux** | [mimo-1.2.0beta.10-1-x86_64.pkg.tar.zst](https://github.com/billibu-n/Mimo/releases/download/v1.2.0-beta.10/mimo-1.2.0beta.10-1-x86_64.pkg.tar.zst) | `sudo pacman -U ./mimo-1.2.0beta.10-1-x86_64.pkg.tar.zst` |
+| **Windows 10/11 x64** | [Mimo_1.2.0-beta.10_x64-setup.exe](https://github.com/billibu-n/Mimo/releases/download/v1.2.0-beta.10/Mimo_1.2.0-beta.10_x64-setup.exe) | Doble clic. Se instala por usuario, sin administrador. |
 
 El **Flatpak** es el formato recomendado en Linux: trae su propio runtime GNOME y funciona en
 cualquier distribución sin depender del glibc ni del WebKitGTK del sistema. El RPM, el DEB y el
