@@ -117,6 +117,39 @@ La única vía que no pide proyecto es el **ICS secreto** de un calendario públ
 solo lectura de eventos, sin tareas, sin etiquetas y sin poder elegir qué calendarios. Sirve para
 festivos; no para lo que se quiere aquí.
 
+### 0.3 «¿Entonces solo sincroniza con mi correo? ¿Y los demás usuarios?»
+
+No. **El `client_id` identifica a Mimo, no a la persona.** Es como el RUT de la app ante Google:
+uno solo, el mismo para todos. La cuenta la elige cada quien en la pantalla de Google, y cada
+instalación guarda la suya. Nada de lo de un usuario pasa por la cuenta de otro.
+
+Lo que sí cambia según el camino que se elija es **cuánta gente puede conectar** y **cada cuánto
+tiene que reconectar**:
+
+| Camino | Qué haces tú | Qué hace cada usuario | Límite |
+|---|---|---|---|
+| **A. Proyecto compartido en «Prueba»** (hoy) | Creas el proyecto una vez y agregas los correos a la lista de usuarios de prueba | Pulsa «Conectar con Google», elige su cuenta y acepta | 100 cuentas; el permiso caduca a los 7 días |
+| **B. Proyecto compartido publicado** | El trámite de verificación una vez (vídeo, política, justificación) | Igual: dos clics | Sin límite de cuentas y sin reautorización semanal |
+| **C. Cada usuario su proyecto** | Nada | 20 minutos en la consola de Google Cloud | Sin trámite para ti, pero es el trabajo engorroso que se quiere evitar |
+
+Para ti y tu círculo, **A sobra**: se agregan los correos y cada uno conecta su propia cuenta. El
+paso a B se justifica el día que Mimo lo use gente que no esté en esa lista o cuando moleste
+reconectar cada semana.
+
+### 0.4 «¿Y no se puede solo con correo y contraseña?»
+
+Para Calendario y Tareas de Google, **no**: no hay forma de entrar con usuario y contraseña.
+Google retiró las «apps menos seguras» y hasta su CalDAV exige OAuth. Lo que sí es cierto es que
+**desde el punto de vista del usuario el flujo es exactamente «correo y contraseña»**: escribe su
+correo y su clave en la página de Google, elige su cuenta y vuelve. La diferencia es *dónde* los
+escribe:
+
+- con contraseña dentro de Mimo, Mimo podría leer el correo y cambiar la clave;
+- con OAuth, Mimo recibe un permiso limitado, con vencimiento y revocable, y nunca ve la clave.
+
+El proyecto de Google Cloud no lo ve el usuario: lo creas tú una vez y queda escondido, igual que
+en Evolution, Thunderbird o la cuenta de Google del teléfono.
+
 ---
 
 ## 1. Alcance y supuestos
