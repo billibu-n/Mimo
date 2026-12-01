@@ -2,6 +2,9 @@
 
 **Estado:** evaluación y diseño, con alcance decidido. No hay código de la integración.
 **Fecha:** 2026-12-01 · **Rama:** `t/google-sync-propuesta` (desde `t/apariencia-legible`, `13e3fa3`).
+**Estado de implementación (2026-12-01):** E1 hecha en la rama `t/google-auth` — `app/js/google/auth.js`,
+`app/js/clientes.js`, tarjeta en Ajustes y `gate-google-auth` (48/48 en la suite). Falta el
+`client_id` para probarla contra Google de verdad; E0 es tuyo. E2 y E3, pendientes.
 **Decisiones del dueño (2026-12-01):** solo **lectura** (no se escribe en Google por ahora);
 **interruptor en calendarios, etiquetas y eventos sueltos**; lo importado **se puede editar dentro
 de Mimo** sin tocar Google; **identidad estable** para que reimportar no resucite lo borrado, con
@@ -549,7 +552,7 @@ existen**: son el criterio de cierre de cada etapa, no una medida hecha.
 | Etapa | Qué entra | Cierre medible |
 |---|---|---|
 | **E0. Registro** (sin código) | Proyecto, APIs, consentimiento, cliente Desktop, `clientes.js` | `gate-google-config` lee que el `client_id` está y que los permisos declarados son exactamente los cuatro de lectura |
-| **E1. Autenticación** | `app/js/google/auth.js`: PKCE, `state`, loopback, intercambio, refresco serializado, llavero (con el arreglo de §2.4), revocación, tarjeta en Ajustes | `gate-google-auth` con un `/token` falso: autoriza, guarda en llavero, refresca al 401, revoca al desconectar y no deja tokens en `localStorage` |
+| **E1. Autenticación** — **hecha** | `app/js/google/auth.js`: PKCE S256, `state`, loopback (escritorio) o pegar la dirección (navegador), refresco serializado, llavero con `cuenta`, revocación, tarjeta en Ajustes. De paso: el llavero de WebDAV ya manda `cuenta` (§2.4) y `oauth_espera` devuelve `code`, `state` y `error` | `gate-google-auth`: autoriza contra un OAuth falso, verifica PKCE, refresca al vencer, revoca al desconectar, rechaza un `state` ajeno y no deja tokens en `localStorage` |
 | **E2. Calendario (lectura)** | `app/js/google/calendario.js`: `calendarList`, etiquetas, eventos de la ventana, categorías con color e **interruptor en los tres niveles**, identidad y tombstones, edición local que el sondeo no pisa, «traer lo nuevo» / «sincronización limpia», `fechaFin`/`horaFin`, cursores | `gate-google-calendario`: importa un juego fijo (festivo, cumpleaños, evento con etiqueta, evento de tres días, serie) y comprueba campos y colores; apaga y prende calendario, etiqueta y evento suelto; borra uno, reimporta y **no vuelve**; edita uno, reimporta y **conserva la edición**; y la limpieza borra lo importado sin tocar lo duplicado |
 | **E3. Tareas (lectura)** | `app/js/google/tareas.js`: listas y tareas con interruptor, `due` sin desfase, `parent`, `hidden`, «hecha», chip de lista, identidad y tombstones | `gate-google-tareas`: importa dos listas con subtareas y completadas; comprueba estado, fecha, jerarquía y lista; apaga una lista y una tarea; borra una, reimporta y no vuelve; edita una y se conserva |
 | **E4. Escritura** | **Fuera de esta propuesta.** Queda anotada para el día que se pida: `events.insert/patch/delete`, `tasks.insert/patch`, conflictos, lápidas, `eventLabelVersion=1` | — |
