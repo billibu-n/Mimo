@@ -6,9 +6,10 @@
    ============================================================================ */
 
 [data-tema="vino"]{
-  --fg:#f0dedf; --muted:#ab8689; --line:#452028; --bg:#150a0c; --ac:#e8899b;
+  color-scheme:dark;
+  --fg:#f0dedf; --muted:#ab8689; --line:#453034; --bg:#150a0c; --ac:#e8899b;
   --ok:#7fc8a0; --warn:#f6d32d; --bad:#ff9b8a; --q:#c58adc;
-  --sup:#261317; --sup2:#2e181d; --sup3:#150a0c; --line2:#3a1a20; --pista:#3a1a20;
+  --sup:#261317; --sup2:#2e181d; --sup3:#150a0c; --line2:#412c30; --pista:#3a1a20;
   --muted2:#c9a7aa; --ac-txt:#1d070b; --ac-txt-fuerte:#1d070b; --ac-fuerte:#c96a7d;
   --info-bg:#2a1419; --hoy-bg:#2a1419;
   --pill-ok-bg:#0e2e1e; --pill-ok-fg:#8ff0a4;

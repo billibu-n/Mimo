@@ -207,7 +207,9 @@ def main() -> int:
 
             page.locator("#btn-ajustes").click()
             page.wait_for_timeout(80)
-            exigir(page.locator("#temas .tema").count() == 18, "ajustes: 18 temas", fallas)
+            exigir(page.locator("#temas .tema").count() == 9, "ajustes: 9 temas claros a la vista", fallas)
+            page.locator('#pref-grupo-temas .tema-grupo[data-grupo="oscuro"]').click()
+            page.wait_for_timeout(80)
             page.locator('#temas .tema[data-tema="deepsea"]').click()
             page.wait_for_timeout(80)
             exigir(page.locator("body").get_attribute("data-tema") == "deepsea",

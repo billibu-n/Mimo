@@ -158,7 +158,11 @@ def roto() -> list[str]:
 def controles() -> list[str]:
     """Los controles nativos y del catálogo no se pierden en ningún tema."""
     fallas: list[str] = []
-    oscuros = {"deepsea", "medianoche", "negro", "vino", "alto-contraste"}
+    # Los nueve oscuros, con los cuatro que llegaron en la beta.10: si un
+    # tema oscuro declara `color-scheme:light`, los desplegables nativos
+    # salen claros con texto claro encima.
+    oscuros = {"deepsea", "medianoche", "negro", "vino", "grafito", "indigo",
+               "cobre", "bosque-noche", "alto-contraste"}
     with Navegador() as nav:
         ctx, page, errores = nav.abrir(APP, 1440, 950)
         try:

@@ -6,9 +6,10 @@
    ============================================================================ */
 
 [data-tema="sepia"]{
-  --fg:#3b3428; --muted:#6f6551; --line:#d9cdb0; --bg:#f4ecd8; --ac:#8a4b2a;
-  --ok:#4a6b3f; --warn:#b45309; --bad:#a32e2e; --q:#7c3aed;
-  --sup:#faf4e4; --sup2:#ece2c8; --sup3:#f4ecd8; --line2:#e3d9bf; --pista:#d9cdb0;
+  color-scheme:light;
+  --fg:#3b3428; --muted:#665d4b; --line:#ccc3ab; --bg:#f4ecd8; --ac:#8a4b2a;
+  --ok:#4a6b3f; --warn:#aa4f09; --bad:#a32e2e; --q:#7c3aed;
+  --sup:#faf4e4; --sup2:#ece2c8; --sup3:#f4ecd8; --line2:#d3cab2; --pista:#d9cdb0;
   --muted2:#5a5040; --ac-txt:#faf4e4; --ac-txt-fuerte:#ffffff; --ac-fuerte:#6f3c20;
   --info-bg:#efe6ce; --hoy-bg:#efe6ce;
   --pill-ok-bg:#e6eddd; --pill-ok-fg:#354a2c;

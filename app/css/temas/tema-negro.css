@@ -1,19 +1,25 @@
 /* ============================================================================
-   tema-negro.css — tema Negro.
+   tema-negro.css — tema Negro AMOLED.
 
-   Adwaita oscuro: fondo #1e1e1e y acento azul.
+   Negro absoluto (#000000) para pantallas OLED, donde el píxel apagado no
+   emite: la página se funde con el marco y no queda halo gris en los bordes.
+   Como el fondo no tiene luz, la jerarquía se construye hacia arriba con
+   superficies apenas encendidas (#0a0a0a, #101010) y bordes que sí se ven
+   sobre negro puro; el acento azul se aclara para que siga leyéndose como
+   texto (enlaces, pestañas activas) encima de esas superficies.
    Solo paleta y foco; la forma vive en tokens.css y base.css.
    ============================================================================ */
 
 [data-tema="negro"]{
-  --fg:#ffffff; --muted:#adaba7; --line:#4d4d4d; --bg:#1e1e1e; --ac:#3584e4;
+  color-scheme:dark;
+  --fg:#f5f5f5; --muted:#b4b4b4; --line:#383838; --bg:#000000; --ac:#78aded;
   --ok:#8ff0a4; --warn:#f6d32d; --bad:#ff8fa3; --q:#dc8add;
-  --sup:#2e2e2e; --sup2:#383838; --sup3:#242424; --line2:#3d3d3d; --pista:#3d3d3d;
-  --muted2:#c0bfbc; --ac-txt:#ffffff; --ac-txt-fuerte:#ffffff; --ac-fuerte:#1c5aa8;
-  --info-bg:#1c2a3a; --hoy-bg:#1c2a3a;
+  --sup:#0a0a0a; --sup2:#101010; --sup3:#050505; --line2:#2a2a2a; --pista:#333333;
+  --muted2:#cfcfcf; --ac-txt:#06121f; --ac-txt-fuerte:#ffffff; --ac-fuerte:#1c5aa8;
+  --info-bg:#0e1720; --hoy-bg:#0e1720;
   --pill-ok-bg:#0e2e1e; --pill-ok-fg:#8ff0a4;
   --pill-warn-bg:#3a2c0f; --pill-warn-fg:#f6d32d;
   --pill-bad-bg:#3a1418; --pill-bad-fg:#ff8fa3;
-  --sombra:0 1px 2px rgb(0 0 0 / .35);
-  --foco:0 0 0 2px #2e2e2e, 0 0 0 4px #3584e4;
+  --sombra:0 1px 2px rgb(0 0 0 / .60);
+  --foco:0 0 0 2px #0a0a0a, 0 0 0 4px #78aded;
 }

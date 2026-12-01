@@ -41,10 +41,30 @@
 
 
 
-.temas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2);margin-top:var(--sp-3)}
+/* --- Temas (Ajustes → Apariencia) ------------------------------------------
+   Se eligen por grupos: claros u oscuros, de a uno. Antes estaban los 18 en
+   una rejilla suelta y el panel entero era una pared de colores. La lista
+   tiene alto acotado y scroll propio (`overscroll-behavior` + oyente de rueda
+   en shell.js) para que añadir temas no vuelva a desbordar la tarjeta. */
+.temas-grupo{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-top:var(--sp-3);border:1px solid var(--line);border-radius:var(--r-md);background:var(--bg)}
+.tema-grupo{display:flex;align-items:center;justify-content:center;gap:var(--sp-2);min-height:32px;min-width:0;border:0;border-radius:calc(var(--r-md) - 4px);background:transparent;color:var(--muted);font-size:var(--fs-sm);font-weight:600}
+.tema-grupo:hover{color:var(--fg)}
+.tema-grupo[aria-pressed="true"]{background:var(--ac);color:var(--ac-txt)}
+.tema-grupo__n{flex:none;font-size:var(--fs-xs);font-variant-numeric:tabular-nums;padding:0 6px;border-radius:99px;background:var(--sup2);color:var(--muted2)}
+.tema-grupo[aria-pressed="true"] .tema-grupo__n{background:color-mix(in srgb,var(--ac-txt) 20%,transparent);color:var(--ac-txt)}
+
+.temas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2);margin-top:var(--sp-2);max-height:168px;overflow-y:auto;overscroll-behavior:contain;scrollbar-color:color-mix(in srgb,var(--fg) 24%,transparent) transparent;padding:2px 4px 2px 2px;border-radius:var(--r-sm)}
+.temas[data-mas="1"]{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent)}
+.temas:focus-visible{box-shadow:var(--foco)}
+.temas::-webkit-scrollbar{width:10px}
+.temas::-webkit-scrollbar-track{background:transparent}
+.temas::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--fg) 24%,transparent);border-radius:99px;border:3px solid transparent;background-clip:content-box}
+.temas::-webkit-scrollbar-thumb:hover{background:var(--muted);background-clip:content-box}
 .tema{display:flex;align-items:center;gap:var(--sp-2);min-height:34px;width:100%;min-width:0;border:1px solid var(--line);border-radius:var(--r-sm);padding:var(--sp-1) var(--sp-2);background:var(--bg);color:var(--fg);font-size:var(--fs-sm);text-align:left;overflow:hidden}
 .tema i{width:18px;height:18px;border-radius:50%;background:var(--ac);flex:none}
 .tema[aria-pressed="true"]{outline:2px solid var(--ac);outline-offset:1px}
+.temas-pie{margin:var(--sp-1) 0 0;font-size:var(--fs-xs)}
+@media (max-height:760px){.temas{max-height:138px}}
 .ajustes-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-4);align-items:start}
 .ajustes-grid .card{margin:0;padding:var(--sp-5)}
 .ajustes-grid .card h2{font-size:var(--fs-lg);margin:0 0 var(--sp-2)}
@@ -59,7 +79,6 @@
 .pareja-temas{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2);margin-top:var(--sp-3)}
 .pareja-temas .campo{margin:0}
 .tema-nombre{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tema-modo{flex:none;margin-left:auto;font-size:var(--fs-xs);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 @media (max-width:600px){.pareja-temas{grid-template-columns:1fr}}
 .check{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-sm);color:var(--muted)}
 

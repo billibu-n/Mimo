@@ -56,7 +56,7 @@
     ["pinky", "Pinky", "claro"], ["arena", "Arena", "claro"], ["menta", "Menta", "claro"],
     ["lavanda", "Lavanda", "claro"], ["cereza", "Cereza", "claro"],
     ["alto-contraste-claro", "Alto contraste claro", "claro"],
-    ["deepsea", "DeepSea", "oscuro"], ["medianoche", "Medianoche", "oscuro"], ["negro", "Negro", "oscuro"],
+    ["deepsea", "DeepSea", "oscuro"], ["medianoche", "Medianoche", "oscuro"], ["negro", "Negro AMOLED", "oscuro"],
     ["vino", "Vino", "oscuro"], ["grafito", "Grafito", "oscuro"], ["indigo", "Índigo", "oscuro"],
     ["cobre", "Cobre", "oscuro"], ["bosque-noche", "Bosque noche", "oscuro"],
     ["alto-contraste", "Alto contraste oscuro", "oscuro"]
@@ -1343,7 +1343,7 @@
     var m = {
       clasico: ["Clásico", "Classic", "经典"],
       medianoche: ["Medianoche", "Midnight", "午夜"],
-      negro: ["Negro", "Black", "纯黑"],
+      negro: ["Negro AMOLED", "AMOLED black", "纯黑 AMOLED"],
       vino: ["Vino", "Wine", "酒红"],
       bosque: ["Bosque", "Forest", "森林"],
       sepia: ["Sepia", "Sepia", "棕褐"],
@@ -1369,6 +1369,7 @@
       if (temaModo(t) === "claro") estado.prefs.temaClaro = t;
       else estado.prefs.temaOscuro = t;
     }
+    grupoVisto = null;
     pintarTemas();
     pintarTemaIcono();
     guardar();
@@ -1416,13 +1417,77 @@
     b.innerHTML = icono(oscuro ? "i-sol" : "i-luna");
     b.title = L("Cambiar a ", "Switch to ", "切换到 ") + (oscuro ? L("claro", "light", "浅色") : L("oscuro", "dark", "深色")) + " (" + nombreTema(otro) + ")";
   }
+  /* Los temas se eligen por grupos: claros u oscuros, nunca los dos a la vez.
+     La pantalla de Ajustes tenía los 18 botones seguidos y se comía el panel
+     entero. El grupo que se muestra sigue al tema activo —así el elegido
+     siempre queda a la vista— y mirar el otro grupo es un desvío pasajero que
+     dura hasta que se aplica un tema. No se guarda: es vista, no preferencia. */
+  var GRUPOS_TEMA = ["claro", "oscuro"];
+  var grupoVisto = null;
+  function temasDeGrupo(g) {
+    return TEMAS.filter(function (t) { return t[2] === g; });
+  }
+  function grupoTemas() {
+    if (GRUPOS_TEMA.indexOf(grupoVisto) >= 0) return grupoVisto;
+    return temaModo(estado.tema) === "oscuro" ? "oscuro" : "claro";
+  }
+  function nombreGrupo(g) {
+    return g === "oscuro" ? L("Oscuros", "Dark", "深色") : L("Claros", "Light", "浅色");
+  }
+  function cambiarGrupoTemas(g) {
+    if (GRUPOS_TEMA.indexOf(g) < 0) return;
+    grupoVisto = g;
+    pintarTemas();
+    var c = $("#temas");
+    if (c) c.scrollTop = 0;
+    marcarMasTemas();
+  }
+  /* La barra de scroll de Chromium y de WebKit es superpuesta y solo asoma al
+     rodar: en reposo no se ve. `data-mas` enciende un degradado al pie de la
+     lista mientras queden temas abajo, que es la señal de que hay más. */
+  function marcarMasTemas() {
+    var c = $("#temas");
+    if (!c) return;
+    var quedan = c.scrollHeight - c.scrollTop - c.clientHeight;
+    c.setAttribute("data-mas", quedan > 2 ? "1" : "0");
+  }
+  /* La rueda sobre la lista no debe arrastrar la página: se desplaza la lista
+     y se corta la propagación. `overscroll-behavior` hace lo mismo en los
+     motores que lo soportan; el oyente cubre a los que no. */
+  function ruedaTemas(e) {
+    var c = e.currentTarget;
+    if (!c || c.scrollHeight <= c.clientHeight) return;
+    var paso = e.deltaY;
+    if (e.deltaMode === 1) paso *= 18;
+    if (paso === 0) return;
+    var arriba = c.scrollTop > 0;
+    var abajo = c.scrollTop + c.clientHeight < c.scrollHeight - 1;
+    if ((paso < 0 && arriba) || (paso > 0 && abajo)) {
+      c.scrollTop += paso;
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }
+  /* La lista también se recorre con el teclado: tiene el foco y las flechas
+     mueven su scroll, no el de la página. */
+  function teclasTemas(e) {
+    var c = e.currentTarget;
+    var saltos = { ArrowDown: 40, ArrowUp: -40, PageDown: c.clientHeight - 40, PageUp: -(c.clientHeight - 40) };
+    if (e.key === "Home") { c.scrollTop = 0; e.preventDefault(); return; }
+    if (e.key === "End") { c.scrollTop = c.scrollHeight; e.preventDefault(); return; }
+    var paso = saltos[e.key];
+    if (!paso) return;
+    if (c.scrollHeight <= c.clientHeight) return;
+    c.scrollTop += paso;
+    e.preventDefault();
+  }
   function pintarTemas() {
     var c = $("#temas");
     if (!c) return;
-    c.innerHTML = TEMAS.map(function (t) {
+    var grupo = grupoTemas();
+    c.innerHTML = temasDeGrupo(grupo).map(function (t) {
       return '<button class="tema" type="button" data-tema="' + t[0] + '" aria-pressed="' +
-        (estado.tema === t[0]) + '"><i aria-hidden="true"></i><span class="tema-nombre">' + esc(nombreTema(t[0])) + "</span>" +
-        '<small class="tema-modo">' + esc(t[2] === "claro" ? L("claro", "light", "浅色") : L("oscuro", "dark", "深色")) + "</small></button>";
+        (estado.tema === t[0]) + '"><i aria-hidden="true"></i><span class="tema-nombre">' + esc(nombreTema(t[0])) + "</span></button>";
     }).join("");
     $$("#temas .tema").forEach(function (b) {
       b.addEventListener("click", function () {
@@ -1430,6 +1495,18 @@
         aviso(L("Tema ", "Theme ", "主题 ") + nombreTema(b.getAttribute("data-tema")) + L(" aplicado.", " applied.", " 已应用。"));
       });
     });
+    var cont = $("#pref-grupo-temas");
+    if (cont) {
+      cont.innerHTML = GRUPOS_TEMA.map(function (g) {
+        var activo = g === grupo;
+        return '<button class="tema-grupo" type="button" data-grupo="' + g + '" aria-pressed="' + activo + '">' +
+          esc(nombreGrupo(g)) + '<span class="tema-grupo__n">' + temasDeGrupo(g).length + "</span></button>";
+      }).join("");
+      $$("#pref-grupo-temas .tema-grupo").forEach(function (b) {
+        b.addEventListener("click", function () { cambiarGrupoTemas(b.getAttribute("data-grupo")); });
+      });
+    }
+    marcarMasTemas();
     var sc = $("#pref-tema-claro"), so = $("#pref-tema-oscuro");
     if (sc) {
       sc.innerHTML = temasDeModo("claro").map(function (t) { return '<option value="' + t[0] + '">' + esc(nombreTema(t[0])) + "</option>"; }).join("");
@@ -7063,6 +7140,17 @@
     $$("#pref-fondo .fondo-op").forEach(function (b) {
       b.addEventListener("click", function () { cambiarFondo(b.getAttribute("data-fondo")); });
     });
+    var listaTemas = $("#temas");
+    if (listaTemas) {
+      listaTemas.addEventListener("wheel", ruedaTemas, { passive: false });
+      listaTemas.addEventListener("keydown", teclasTemas);
+      listaTemas.addEventListener("scroll", marcarMasTemas);
+      // La lista nace oculta (Ajustes está en `hidden`): el observador vuelve a
+      // medir cuando la sección se muestra y cuando cambia el tamaño de letra.
+      if (typeof ResizeObserver !== "undefined") {
+        new ResizeObserver(function () { marcarMasTemas(); }).observe(listaTemas);
+      }
+    }
     if ($("#pref-simple")) $("#pref-simple").addEventListener("change", function (e) { cambiarSimple(e.target.checked); });
     $("#pref-notif").addEventListener("change", function (e) {
       estado.prefs.notificaciones = e.target.checked; guardar();

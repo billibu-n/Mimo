@@ -21,11 +21,10 @@
 }
 html{background:var(--bg);color-scheme:light;height:100%}
 /* Los controles nativos (select, date, checkbox) siguen el tema; sin esto,
-   WebKit y Firefox pueden pintar texto oscuro sobre fondo oscuro. */
-[data-tema="clasico"],[data-tema="bosque"],[data-tema="sepia"],[data-tema="pinky"],
-[data-tema="alto-contraste-claro"]{color-scheme:light}
-[data-tema="deepsea"],[data-tema="medianoche"],[data-tema="negro"],[data-tema="vino"],
-[data-tema="alto-contraste"]{color-scheme:dark}
+   WebKit y Firefox pintan texto oscuro sobre fondo oscuro. Cada tema declara
+   su `color-scheme` en su propio archivo (app/css/temas/), que es donde vive la
+   paleta: aquí había una lista que se quedaba corta — los ocho temas nuevos no
+   estaban y sus desplegables salían claros con texto claro encima. */
 body{
   height:100%;display:flex;flex-direction:column;
   margin:0;
@@ -38,7 +37,19 @@ body{
 }
 button{font:inherit;color:inherit;cursor:pointer}
 input,select,textarea{font:inherit;color:var(--fg);accent-color:var(--ac)}
-select{background-color:var(--sup);color:var(--fg)}
+/* El desplegable se pinta con las variables del tema y no con el control
+   nativo. En WebKitGTK el `<select>` lo dibujaba el tema de GTK: la caja salía
+   blanca con el texto claro del tema encima y no se leía (visto en Ajustes con
+   Bosque noche). Con `appearance:none` la caja es CSS y la flecha es un SVG
+   gris medio, que funciona sobre claro y sobre oscuro. El menú desplegable
+   sigue siendo nativo y lo oscurece el `color-scheme` de cada tema. */
+select{
+  -webkit-appearance:none;appearance:none;
+  background-color:var(--sup);color:var(--fg);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:right var(--sp-2) center;
+}
 select option{background:var(--sup);color:var(--fg)}
 input.entrada,select.entrada,textarea.entrada{-webkit-text-fill-color:var(--fg)}
 ::placeholder{color:var(--muted);opacity:1}
@@ -184,6 +195,8 @@ input.entrada,select.entrada,textarea.entrada{-webkit-text-fill-color:var(--fg)}
   border:1px solid var(--line);border-radius:var(--r-sm);
   background:var(--sup);color:var(--fg);
 }
+/* Sitio para la flecha del desplegable (.entrada gana en especificidad). */
+select.entrada{padding-right:calc(var(--sp-2) + 16px)}
 
 /* El banco de tokens: cada muestra es un tema completo dentro de la página. */
 .muestra{

@@ -6,9 +6,10 @@
    ============================================================================ */
 
 [data-tema="deepsea"]{
-  --fg:#d6e4f0; --muted:#8ba3ba; --line:#1e3a52; --bg:#071a2b; --ac:#22d3ee;
+  color-scheme:dark;
+  --fg:#d6e4f0; --muted:#98adc2; --line:#2d4d62; --bg:#071a2b; --ac:#22d3ee;
   --ok:#34d399; --warn:#fbbf24; --bad:#f87171; --q:#a78bfa;
-  --sup:#0f2a40; --sup2:#16384f; --sup3:#0b2135; --line2:#17334a; --pista:#23455c;
+  --sup:#0f2a40; --sup2:#16384f; --sup3:#0b2135; --line2:#27475d; --pista:#23455c;
   --muted2:#a8c0d4; --ac-txt:#04121e; --ac-txt-fuerte:#ffffff; --ac-fuerte:#0e7490;
   --info-bg:#103650; --hoy-bg:#103650;
   --pill-ok-bg:#0b3028; --pill-ok-fg:#6ee7c8;

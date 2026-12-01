@@ -6,9 +6,10 @@
    ============================================================================ */
 
 [data-tema="lavanda"]{
-  --fg:#2b2340; --muted:#5f5478; --line:#d6cfe6; --bg:#f7f5fb; --ac:#6d28d9;
+  color-scheme:light;
+  --fg:#2b2340; --muted:#5f5478; --line:#cdc8d8; --bg:#f7f5fb; --ac:#6d28d9;
   --ok:#15803d; --warn:#b45309; --bad:#b91c1c; --q:#0e7490;
-  --sup:#ffffff; --sup2:#eeeaf7; --sup3:#f7f5fb; --line2:#e3ddf0; --pista:#ddd5ec;
+  --sup:#ffffff; --sup2:#eeeaf7; --sup3:#f7f5fb; --line2:#d5d0df; --pista:#ddd5ec;
   --muted2:#4a4062; --ac-txt:#ffffff; --ac-txt-fuerte:#ffffff; --ac-fuerte:#5b21b6;
   --info-bg:#ece7fa; --hoy-bg:#ece7fa;
   --pill-ok-bg:#e6f4e9; --pill-ok-fg:#166534;

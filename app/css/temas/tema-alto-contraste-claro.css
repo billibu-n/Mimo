@@ -7,6 +7,7 @@
    ============================================================================ */
 
 [data-tema="alto-contraste-claro"]{
+  color-scheme:light;
   --fg:#000000; --muted:#000000; --line:#000000; --bg:#ffffff; --ac:#0033cc;
   --ok:#006400; --warn:#7a4b00; --bad:#b00020; --q:#0033cc;
   --sup:#ffffff; --sup2:#ffffff; --sup3:#ffffff; --line2:#000000; --pista:#000000;

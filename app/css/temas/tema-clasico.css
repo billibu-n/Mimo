@@ -6,9 +6,10 @@
    ============================================================================ */
 
 [data-tema="clasico"]{
-  --fg:#1e293b; --muted:#64748b; --line:#cbd5e1; --bg:#f8fafc; --ac:#2563eb;
-  --ok:#16a34a; --warn:#b45309; --bad:#b91c1c; --q:#7c3aed;
-  --sup:#ffffff; --sup2:#f1f5f9; --sup3:#f8fafc; --line2:#eef2f7; --pista:#e2e8f0;
+  color-scheme:light;
+  --fg:#1e293b; --muted:#5b6a7f; --line:#cdd2d9; --bg:#f8fafc; --ac:#1c5cea;
+  --ok:#117f3a; --warn:#b45309; --bad:#b91c1c; --q:#7c3aed;
+  --sup:#ffffff; --sup2:#f1f5f9; --sup3:#f8fafc; --line2:#d6dae0; --pista:#e2e8f0;
   --muted2:#475569; --ac-txt:#ffffff; --ac-txt-fuerte:#ffffff; --ac-fuerte:#1d4ed8;
   --info-bg:#eff6ff; --hoy-bg:#eff6ff;
   --pill-ok-bg:#f0fdf4; --pill-ok-fg:#166534;

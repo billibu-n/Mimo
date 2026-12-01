@@ -6,9 +6,10 @@
    ============================================================================ */
 
 [data-tema="bosque-noche"]{
-  --fg:#d9e8dd; --muted:#8fae99; --line:#22402e; --bg:#0d1a12; --ac:#4ade80;
+  color-scheme:dark;
+  --fg:#d9e8dd; --muted:#8fae99; --line:#334a3a; --bg:#0d1a12; --ac:#4ade80;
   --ok:#34d399; --warn:#fbbf24; --bad:#f87171; --q:#7dd3fc;
-  --sup:#14281b; --sup2:#1c3524; --sup3:#102115; --line2:#1e3826; --pista:#2a4a34;
+  --sup:#14281b; --sup2:#1c3524; --sup3:#102115; --line2:#2d4535; --pista:#2a4a34;
   --muted2:#aac9b4; --ac-txt:#04170b; --ac-txt-fuerte:#ffffff; --ac-fuerte:#15803d;
   --info-bg:#16311f; --hoy-bg:#16311f;
   --pill-ok-bg:#0f2f1d; --pill-ok-fg:#86efac;

@@ -17,10 +17,14 @@ body[data-fondo="malla"] .contenido > .seccion{
   background-image:radial-gradient(var(--line) 1px,transparent 1px);
   background-size:20px 20px;
 }
+/* El tinte va bajo y ancho: cuando estaba al 14 % el texto secundario y los
+   enlaces bajaban de 4.5:1 en casi todos los temas (medido en `pruebas/
+   contraste.py`). Al 7 % y al 6 % la aurora se sigue viendo y el texto no
+   pierde contraste. */
 body[data-fondo="aurora"] .contenido > .seccion{
   background-image:
-    radial-gradient(55% 42% at 8% 0%,color-mix(in srgb,var(--ac) 14%,transparent),transparent 70%),
-    radial-gradient(45% 36% at 94% 3%,color-mix(in srgb,var(--q) 12%,transparent),transparent 70%);
+    radial-gradient(55% 42% at 8% 0%,color-mix(in srgb,var(--ac) 7%,transparent),transparent 70%),
+    radial-gradient(45% 36% at 94% 3%,color-mix(in srgb,var(--q) 6%,transparent),transparent 70%);
 }
 
 /* El panel lateral y el pie son otra superficie: se quedan planos para no
@@ -48,11 +52,18 @@ body[data-simple="1"] .bcard{box-shadow:none}
 /* --- Selector de fondo (Ajustes → Apariencia) --- */
 .fondo-opciones{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-2);margin-top:var(--sp-1)}
 .fondo-op{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:4px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--bg);color:var(--fg);font-size:var(--fs-xs);text-align:center;min-width:0}
-.fondo-op i{display:block;height:30px;border-radius:calc(var(--r-sm) - 2px);border:1px solid var(--line2)}
-.fondo-op[data-fondo="plano"] i{background:var(--sup2)}
-.fondo-op[data-fondo="degradado"] i{background:linear-gradient(165deg,var(--sup2),var(--sup3))}
-.fondo-op[data-fondo="malla"] i{background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:8px 8px;background-color:var(--sup2)}
-.fondo-op[data-fondo="aurora"] i{background-image:radial-gradient(70% 80% at 20% 0%,color-mix(in srgb,var(--ac) 55%,transparent),transparent 75%),radial-gradient(60% 60% at 90% 10%,color-mix(in srgb,var(--q) 45%,transparent),transparent 75%),var(--sup2)}
+/* Las miniaturas suben todas un poco de luz con `--muestra`: en un tema
+   AMOLED --sup2 y --sup3 son casi el mismo negro y los cuatro recuadros se
+   veían iguales. Subirlos en el mismo porcentaje conserva la diferencia entre
+   planos sin depender de que el tema tenga superficies separadas. */
+.fondo-op i{--muestra:color-mix(in srgb,var(--sup2) 82%,var(--fg) 18%);display:block;height:30px;border-radius:calc(var(--r-sm) - 2px);border:1px solid var(--line2)}
+.fondo-op[data-fondo="plano"] i{background:var(--muestra)}
+.fondo-op[data-fondo="degradado"] i{background:linear-gradient(165deg,var(--muestra),color-mix(in srgb,var(--sup3) 82%,var(--fg) 18%))}
+.fondo-op[data-fondo="malla"] i{background-image:radial-gradient(color-mix(in srgb,var(--fg) 45%,transparent) 1px,transparent 1px);background-size:8px 8px;background-color:var(--muestra)}
+/* El color de base va en `background-color`: dentro de `background-image` una
+   tinta no es una imagen y la capa se descartaba — la miniatura de Aurora
+   salía con el fondo de la tarjeta. */
+.fondo-op[data-fondo="aurora"] i{background-color:var(--muestra);background-image:radial-gradient(70% 80% at 20% 0%,color-mix(in srgb,var(--ac) 55%,transparent),transparent 75%),radial-gradient(60% 60% at 90% 10%,color-mix(in srgb,var(--q) 45%,transparent),transparent 75%)}
 .fondo-op[aria-pressed="true"]{outline:2px solid var(--ac);outline-offset:1px}
 .fondo-op:hover{border-color:var(--ac)}
 .ajustes-grid .campo--simple{justify-content:flex-start;gap:var(--sp-2)}
