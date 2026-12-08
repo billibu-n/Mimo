@@ -77,10 +77,18 @@ def main() -> int:
             if (inicio_dt.year, inicio_dt.month) != (hoy.year, hoy.month):
                 page.locator("#cal-ant").click(); page.wait_for_timeout(250)
             etiquetas = page.locator(".cal-sem-col").all_inner_texts()
+            # El periodo cruza de mes: si falta algún tipo, se suma el mes siguiente.
+            movido = False
+            if not all(x in etiquetas for x in ("S1", "S2", "REC", "EX")):
+                page.locator("#cal-sig").click(); page.wait_for_timeout(250)
+                etiquetas += page.locator(".cal-sem-col").all_inner_texts()
+                movido = True
             exigir("SEM" in page.locator(".cal-dow--sem").inner_text(),
                    f"calendario: columna de semana — {page.locator('.cal-dow--sem').all_inner_texts()}", fallas)
             exigir("S1" in etiquetas and "S2" in etiquetas and "REC" in etiquetas and "EX" in etiquetas,
                    f"calendario: S1/S2/REC/EX en el mes — {etiquetas}", fallas)
+            if movido:
+                page.locator("#cal-ant").click(); page.wait_for_timeout(250)
 
             # Las semanas también se cambian desde el calendario.
             page.locator(".cal-sem-col.tipo-clases").first.click(); page.wait_for_timeout(250)
