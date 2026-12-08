@@ -1,5 +1,15 @@
 # Cambios
 
+## Sin publicar
+
+### Identidad
+
+- **El icono del ramo es manual**: igual que el color, ningún ramo estrena icono. La malla
+  importada, la creada a mano y la del catálogo muestran solo su código hasta que elijas
+  icono en la identidad del ramo (Calificaciones → clic derecho → Identidad).
+- Al importar una malla del catálogo, ninguna tarjeta trae color ni icono: la identidad
+  queda entera en manos de quien la usa.
+
 ## 1.2.0-beta.10 — 2026-11-30
 
 ### Malla

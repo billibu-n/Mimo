@@ -49,7 +49,7 @@
         notaCierre: c.notaCierre === null || c.notaCierre === undefined ? null : Number(c.notaCierre),
         cerradoEn: String(c.cerradoEn || ""),
         enCurso: !!c.enCurso && !cerrado,
-        alias: String(c.alias || ""), color: String(c.color || ""),
+        alias: String(c.alias || ""), color: String(c.color || ""), icono: String(c.icono || ""),
         semestre: String(c.semestre || ""), semestreNum: Number(c.semestreNum || 0) || 0,
         desbloquea: Array.isArray(c.desbloquea) ? c.desbloquea.map(String) : [],
         ficha: c.ficha && typeof c.ficha === "object"
@@ -86,7 +86,7 @@
     if (!curso) return null;
     var d = datos || {};
     ["nombre", "creditos", "nivel", "requisitos", "requisitos_o", "tipo", "enMalla",
-      "color", "semestre", "alias", "ficha", "extra"].forEach(function (k) {
+      "color", "icono", "semestre", "alias", "ficha", "extra"].forEach(function (k) {
       if (d[k] !== undefined) curso[k] = d[k];
     });
     var normal = normalizar([curso])[0] || curso;

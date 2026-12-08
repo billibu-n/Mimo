@@ -71,6 +71,26 @@ def main() -> int:
             c = curso(page)
             exigir(c.get("color") == "" and c.get("icono") == "",
                    f"identidad: la ausencia sobrevive a recargar — {c}", fallas)
+            # 4) una malla sin identidad no estrena icono ni color por su cuenta
+            page.set_viewport_size({"width": 1440, "height": 950})
+            page.evaluate("""() => {
+              const k = 'mimo.shell.v1', s = JSON.parse(localStorage.getItem(k) || '{}');
+              s.cursos = [{ codigo: 'EL3101', nombre: 'Análisis y Diseño de Circuitos Eléctricos',
+                creditos: 6, nivel: 5, requisitos: [], requisitos_o: [], enMalla: true }];
+              localStorage.setItem(k, JSON.stringify(s));
+            }""")
+            page.goto(APP.as_uri(), wait_until="load")
+            page.wait_for_timeout(450)
+            page.locator('#tabs [data-ir="malla"]').click()
+            page.wait_for_timeout(300)
+            exigir(page.locator("#malla-tablero .ramo-ico").count() == 0,
+                   "malla: sin identidad no se pinta icono", fallas)
+            exigir(page.locator("#malla-tablero .ramo-card__color").count() == 0,
+                   "malla: sin identidad no se pinta punto de color", fallas)
+            page.locator('#tabs [data-ir="calificaciones"]').click()
+            page.wait_for_timeout(300)
+            exigir(page.locator("#calif-lista .ramo-ico").count() == 0,
+                   "calificaciones: sin identidad no se pinta icono", fallas)
             page.set_viewport_size({"width": 411, "height": 900})
             page.wait_for_timeout(250)
             exigir(desborde(page) == 0, f"411: sin desborde — {desborde(page)}px", fallas)

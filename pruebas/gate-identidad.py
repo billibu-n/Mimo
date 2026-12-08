@@ -230,6 +230,8 @@ def main() -> int:
             page.wait_for_timeout(350)
             exigir(page.locator('#calif-lista .ramo-ico use[href="#i-ramo-libro"]').count() == 1,
                    "calificaciones: el ramo lleva su icono en la lista", fallas)
+            exigir(page.locator('#calif-lista .ramo-ico').count() == 1,
+                   "calificaciones: el ramo sin identidad no estrena icono", fallas)
             exigir(page.locator('#calif-detalle .calif-cab__izq .ramo-ico use[href="#i-ramo-libro"]').count() == 1,
                    "calificaciones: la cabecera lleva su icono", fallas)
             # 2d) el icono al lado del texto no se pega y queda centrado con él
@@ -240,7 +242,7 @@ def main() -> int:
                 return {hueco: +(rb.left - rs.right).toFixed(1),
                         centros: +Math.abs((rs.top + rs.bottom) / 2 - (rb.top + rb.bottom) / 2).toFixed(1)};
             }).filter(Boolean)""")
-            exigir(len(marcas) >= 2, "lista: cada ramo lleva su icono", fallas)
+            exigir(len(marcas) >= 1, "lista: el ramo con identidad lleva su icono", fallas)
             exigir(all(m["hueco"] >= 3 for m in marcas),
                    f"lista: el icono no se pega al código — {[m['hueco'] for m in marcas][:4]}", fallas)
             exigir(all(m["centros"] <= 2 for m in marcas),

@@ -233,7 +233,7 @@ el código y no se repiten aquí.
       "codigo": "MA1001", "nombre": "Introducción al Cálculo", "creditos": 6, "nivel": 1,
       "requisitos": [], "requisitos_o": [], "aprobacion": 74, "tipo": "obligatorio",
       "enMalla": true, "cerrado": false, "aprobado": false, "enCurso": false,
-      "alias": "", "color": "", "semestre": "I", "desbloquea": ["MA1002"]
+      "alias": "", "color": "", "icono": "", "semestre": "I", "desbloquea": ["MA1002"]
     }],
     "calificaciones": {
       "MA1001": {

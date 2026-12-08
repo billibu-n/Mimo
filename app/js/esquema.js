@@ -252,6 +252,7 @@
       c.tipo = String(s.tipo || m.tipo || (/^CUPO/i.test(cod) ? "cupo" : ""));
       c.enMalla = m.en_malla !== false && s.en_malla !== false;
       c.color = String(s.color || m.color || "");
+      c.icono = String(s.icono || m.icono || "");
       c.semestre = String(s.semestre || m.semestre || "");
       c.semestreNum = num(s.semestre_num !== undefined ? s.semestre_num : m.semestre_num, 0);
       c.desbloquea = lista(m.desbloquea).map(String);
